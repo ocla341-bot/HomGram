@@ -8,7 +8,6 @@
 #
 # Not checked: test sources (directories named `Tests` or ending in `Tests`), and Postbox and
 # TelegramCore themselves. Keep the entries sorted (byte order, as `LC_ALL=C sort`).
-
 Telegram/NotificationService/Sources/NotificationService.swift
 Telegram/SiriIntents/IntentContacts.swift
 Telegram/SiriIntents/IntentHandler.swift
@@ -16,6 +15,15 @@ Telegram/SiriIntents/IntentMessages.swift
 Telegram/SiriIntents/SiriSendMessageTarget.swift
 submodules/AccountContext/Sources/FetchMediaUtils.swift
 submodules/AccountContext/Sources/UniversalVideoNode.swift
+submodules/AnalyticsUI/Sources/AnalyticsChatsView.swift
+submodules/AnalyticsUI/Sources/AnalyticsControllers.swift
+submodules/AnalyticsUI/Sources/AnalyticsData.swift
+submodules/AnalyticsUI/Sources/AnalyticsExportFormat.swift
+submodules/AnalyticsUI/Sources/AnalyticsExportView.swift
+submodules/AnalyticsUI/Sources/AnalyticsTheme.swift
+submodules/AnalyticsUI/Sources/ChatAnalyticsView.swift
+submodules/AnalyticsUI/Sources/SafeMediaViewer.swift
+submodules/AnalyticsUI/Sources/TelegramDesktopExportService.swift
 submodules/AvatarNode/Sources/AvatarNode.swift
 submodules/AvatarNode/Sources/PeerAvatar.swift
 submodules/ChatListUI/Sources/ChatListController.swift
@@ -92,11 +100,3 @@ submodules/TelegramUniversalVideoContent/Sources/SystemVideoContent.swift
 submodules/TelegramUniversalVideoContent/Sources/WebEmbedVideoContent.swift
 submodules/TemporaryCachedPeerDataManager/Sources/ChannelMemberCategoryListContext.swift
 submodules/TemporaryCachedPeerDataManager/Sources/PeerChannelMemberCategoriesContextsManager.swift
-submodules/AnalyticsUI/Sources/AnalyticsChatsView.swift
-submodules/AnalyticsUI/Sources/AnalyticsControllers.swift
-submodules/AnalyticsUI/Sources/AnalyticsData.swift
-submodules/AnalyticsUI/Sources/AnalyticsExportFormat.swift
-submodules/AnalyticsUI/Sources/AnalyticsExportView.swift
-submodules/AnalyticsUI/Sources/AnalyticsTheme.swift
-submodules/AnalyticsUI/Sources/ChatAnalyticsView.swift
-submodules/AnalyticsUI/Sources/TelegramDesktopExportService.swift

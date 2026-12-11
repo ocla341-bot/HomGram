@@ -283,7 +283,7 @@ private struct SafeMediaPlayerView: UIViewRepresentable {
 }
 
 private final class SafeMediaPlayerUIView: UIView {
-    override static var layerClass: AnyClass {
+    override class var layerClass: AnyClass {
         return AVPlayerLayer.self
     }
 

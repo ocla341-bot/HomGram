@@ -10,13 +10,15 @@
 # Not checked: test sources (directories named `Tests` or ending in `Tests`), and Postbox and
 # TelegramCore themselves. Comments and string literals do not count. Keep the entries sorted
 # (byte order, as `LC_ALL=C sort`).
-
 Telegram/NotificationService/Sources/NotificationService.swift
 Telegram/SiriIntents/IntentHandler.swift
 Telegram/SiriIntents/IntentMessages.swift
 submodules/AccountContext/Sources/UniversalVideoNode.swift
 submodules/AccountUtils/Sources/AccountUtils.swift
 submodules/ActionSheetPeerItem/Sources/ActionSheetPeerItem.swift
+submodules/AnalyticsUI/Sources/AnalyticsData.swift
+submodules/AnalyticsUI/Sources/SafeMediaViewer.swift
+submodules/AnalyticsUI/Sources/TelegramDesktopExportService.swift
 submodules/AvatarNode/Sources/PeerAvatar.swift
 submodules/AvatarVideoNode/Sources/AvatarVideoNode.swift
 submodules/BrowserUI/Sources/BrowserWebContent.swift
@@ -235,5 +237,3 @@ submodules/TranslateUI/Sources/ChatTranslation.swift
 submodules/UndoUI/Sources/UndoOverlayControllerNode.swift
 submodules/WallpaperBackgroundNode/Sources/WallpaperBackgroundNode.swift
 submodules/WallpaperResources/Sources/WallpaperResources.swift
-submodules/AnalyticsUI/Sources/AnalyticsData.swift
-submodules/AnalyticsUI/Sources/TelegramDesktopExportService.swift
