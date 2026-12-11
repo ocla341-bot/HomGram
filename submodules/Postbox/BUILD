@@ -10,6 +10,7 @@ package_group(
         "//Telegram",
         "//Telegram/NotificationService",
         "//submodules/AccountContext",
+        "//submodules/AnalyticsUI",
         "//submodules/AvatarNode",
         "//submodules/ChatListUI",
         "//submodules/ChatPresentationInterfaceState",
