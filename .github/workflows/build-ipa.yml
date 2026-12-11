@@ -21,7 +21,10 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # GitHub is currently cancelling macos-26 jobs after ~15 minutes in the queue
+    # ("not acquired by Runner of type hosted"). The macos-15 image also ships
+    # Xcode 26.x with the iOS 26 SDK, so pin it to get a runner reliably.
+    runs-on: macos-15
     timeout-minutes: 355
 
     steps:
