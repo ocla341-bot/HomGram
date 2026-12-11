@@ -427,19 +427,9 @@ public final class WindowHostView {
     /// Multi-display devices only: the fold while the system reports it active, in `eventView`
     /// coordinates. Nil before iOS 27.1.
     fileprivate var activeDivision: CGRect? {
-        #if compiler(>=99.0)
-        #if targetEnvironment(macCatalyst)
+        // iOS 27.1-only API (`UIView.reservedRegions`); the release toolchain here is Xcode 26.
+        // Multi-display fold reporting is unavailable, which is harmless on regular iPhones.
         return nil
-        #else
-        if #available(iOS 27.1, *) {
-            return self.eventView.reservedRegions(kind: .division).first(where: \.isActive)?.frame
-        }
-        return nil
-        #endif
-        #else
-        // iOS 27.1-only API; the release build currently uses the Xcode 26 SDK.
-        return nil
-        #endif
     }
     
     /// Multi-display devices only: the occlusion regions the system reports as active (the status corner block and

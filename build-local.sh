@@ -27,6 +27,7 @@ set -o pipefail
 python3 -u build-system/Make/Make.py \
   --overrideXcodeVersion \
   --overrideBazelVersion \
+  --cacheDir="$HOME/.homgram-bazel-cache" \
   build \
   --configurationPath=build-system/telegram-analytics-configuration.json \
   --codesigningInformationPath=build-system/fake-codesigning \

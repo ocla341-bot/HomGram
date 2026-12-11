@@ -116,6 +116,14 @@ jobs:
         run: |
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
 
+      - name: Restore Bazel disk cache
+        uses: actions/cache@v4
+        with:
+          path: .bazel-cache
+          key: homgram-bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
+          restore-keys: |
+            homgram-bazel-${{ runner.os }}-
+
       - name: Build HomGram (release_arm64, unsigned)
         run: |
           set -o pipefail
@@ -123,6 +131,7 @@ jobs:
             --overrideXcodeVersion \
             --overrideBazelVersion \
             --bazelUserRoot=/private/var/tmp/_bazel_homgram \
+            --cacheDir="$GITHUB_WORKSPACE/.bazel-cache" \
             build \
             --configurationPath=build-system/telegram-analytics-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
