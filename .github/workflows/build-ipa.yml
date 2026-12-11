@@ -21,11 +21,9 @@ permissions:
 
 jobs:
   build:
-    # GitHub-hosted macOS runners are being cancelled after ~15 minutes in the queue
-    # ("not acquired by Runner of type hosted"). Run on the maintainer's own Mac instead:
-    # register a self-hosted runner (Settings -> Actions -> Runners -> New self-hosted runner,
-    # macOS) and this job starts on it with no queueing.
-    runs-on: [self-hosted, macOS]
+    # Hosted macOS capacity is unreliable right now; the watcher re-dispatches this
+    # workflow whenever GitHub cancels the job before a runner is assigned.
+    runs-on: macos-15
     timeout-minutes: 355
 
     steps:
