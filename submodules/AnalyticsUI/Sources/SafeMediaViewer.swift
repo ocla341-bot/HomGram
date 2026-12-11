@@ -39,7 +39,7 @@ public func ephemeralMediaInfo(for message: Message) -> EphemeralMediaInfo? {
     let timeout = message.minAutoremoveOrClearTimeout ?? 0
     let hasTimerAttribute = message.autoremoveAttribute != nil || message.autoclearAttribute != nil
     let isSecretChat = message.id.peerId.namespace == Namespaces.Peer.SecretChat
-    guard message.hasMediaViewTimer || hasTimerAttribute || timeout > 0 || isSecretChat else {
+    guard message.hasMediaViewTimer || hasTimerAttribute || timeout > 0 || isSecretChat || message.containsSecretMedia else {
         return nil
     }
     for media in message.media {
