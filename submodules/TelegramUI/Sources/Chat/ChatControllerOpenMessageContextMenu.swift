@@ -19,6 +19,7 @@ import TopMessageReactions
 import TelegramNotices
 import PresentationDataUtils
 import ChatPresentationInterfaceState
+import AnalyticsUI
 
 extension ChatControllerImpl {
     func openMessageContextMenu(message: EngineMessage, selectAll: Bool, node: ASDisplayNode, frame: CGRect, anyRecognizer: UIGestureRecognizer?, location: CGPoint?) -> Void {
@@ -71,6 +72,25 @@ extension ChatControllerImpl {
                     }
                 case .custom, .twoLists:
                     break
+                }
+
+                if updatedMessages.count == 1, let ephemeralMessage = updatedMessages.first, ephemeralMediaInfo(for: ephemeralMessage) != nil {
+                    if case let .list(itemList) = actions.content {
+                        var itemList = itemList
+                        itemList.insert(.action(ContextMenuActionItem(text: "Посмотреть без удаления", icon: { theme in
+                            return generateTintedImage(image: UIImage(systemName: "eye.fill"), color: theme.contextMenu.primaryColor)
+                        }, action: { [weak self] c, _ in
+                            c?.dismiss(completion: {
+                                guard let self else {
+                                    return
+                                }
+                                if let controller = safeMediaViewerController(context: self.context, message: ephemeralMessage) {
+                                    self.present(controller, in: .window(.root), with: nil)
+                                }
+                            })
+                        })), at: 0)
+                        actions.content = .list(itemList)
+                    }
                 }
                 
                 if allowedReactions != nil, case let .customChatContents(customChatContents) = self.presentationInterfaceState.subject {

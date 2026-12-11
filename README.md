@@ -8,6 +8,7 @@ HomGram — персональная сборка Telegram-iOS (архитект
 - **Детальная статистика чата**: количество сообщений, инициатор общения (пауза > 6 часов), среднее время ответа (паузы > 24 часов игнорируются), слова/символы, топ-5 слов и эмодзи, активность по часам и месяцам, рекорды чата.
 - **Карточка статистики**: рендер в `UIImage` с размытием имени и аватара собеседника + `UIActivityViewController`.
 - **Экспорт данных**: HTML (`export_results.html`, `messages.html`, `messages2.html`, `css/style.css`) и JSON (`result.json`) по схеме Telegram Desktop, потоковая запись на диск, медиа из `Postbox`, лимит размера файла 1–500 МБ, упаковка в `.zip`.
+- **Просмотр исчезающих медиа без удаления** (`EphemeralMediaBypassViewer`): пункт «Посмотреть без удаления» в контекстном меню сообщения с таймером; просмотр фото (зум), видео/кружков (`AVPlayer`) и голосовых (`AVAudioPlayer`) без вызова `readMessageContents` и без запуска таймера; кнопка «Скачать» — сохранение в Фотоплёнку через `PHPhotoLibrary` или `UIActivityViewController` для аудио.
 - **Сборка**: `.github/workflows/build-ipa.yml` собирает неподписанный (fake-signed) `HomGram-unsigned.ipa` на `macos-latest` с `API_ID=17349` и `API_HASH` из `build-system/telegram-analytics-configuration.json`.
 
 ## Сборка
