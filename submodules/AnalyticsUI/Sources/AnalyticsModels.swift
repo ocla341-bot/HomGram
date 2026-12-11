@@ -370,7 +370,7 @@ public enum AnalyticsTextProcessor {
                 if scalar.value >= 128 {
                     isAscii = false
                 }
-                if scalar.properties.isEmoji {
+                if scalar.properties.isEmojiPresentation {
                     isEmoji = true
                 }
             }

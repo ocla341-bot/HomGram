@@ -9,6 +9,7 @@ final class AnalyticsExportViewModel: ObservableObject {
     @Published var chats: [AnalyticsChatRef] = []
     @Published var isLoadingChats = true
     @Published var selectedPeerIds: Set<Int64> = []
+    @Published var selectionTouched = false
 
     @Published var includeAccountInfo = true
     @Published var includeContacts = true
@@ -61,6 +62,10 @@ final class AnalyticsExportViewModel: ObservableObject {
             return
         }
         self.started = true
+        if self.presetPeerId != nil {
+            self.isLoadingChats = false
+            return
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             let chats = AnalyticsData.loadAllChats(context: context, includePrivate: true, includeGroups: true, includeChannels: true, includeSavedMessages: true)
             DispatchQueue.main.async {
@@ -72,6 +77,10 @@ final class AnalyticsExportViewModel: ObservableObject {
 
     func start(context: AccountContext) {
         guard !self.isRunning else {
+            return
+        }
+        if self.presetPeerId == nil && self.selectionTouched && self.selectedPeerIds.isEmpty {
+            self.errorText = "Выберите хотя бы один чат"
             return
         }
         self.errorText = nil
@@ -142,6 +151,12 @@ struct AnalyticsToggleRow: View {
     let subtitle: String?
     @Binding var value: Bool
 
+    init(title: String, subtitle: String? = nil, value: Binding<Bool>) {
+        self.title = title
+        self.subtitle = subtitle
+        self._value = value
+    }
+
     var body: some View {
         HStack(spacing: 10.0) {
             VStack(alignment: .leading, spacing: 1.0) {
@@ -176,7 +191,7 @@ struct AnalyticsSectionCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 8.0) {
             Text(title)
                 .font(.system(size: 11.0, weight: .bold))
-                .tracking(1.2)
+                .kerning(1.2)
                 .foregroundColor(AnalyticsPalette.textSecondary)
                 .textCase(.uppercase)
             self.content
@@ -190,12 +205,30 @@ struct AnalyticsChatSelectionSheet: View {
     @Binding var isPresented: Bool
     @Binding var selected: Set<Int64>
     let chats: [AnalyticsChatRef]
+    let isLoading: Bool
+
+    init(isPresented: Binding<Bool>, selected: Binding<Set<Int64>>, chats: [AnalyticsChatRef], isLoading: Bool) {
+        self._isPresented = isPresented
+        self._selected = selected
+        self.chats = chats
+        self.isLoading = isLoading
+    }
 
     @State private var query = ""
 
     var body: some View {
         NavigationView {
             List {
+                if self.isLoading {
+                    HStack {
+                        Spacer()
+                        ProgressView()
+                        Spacer()
+                    }
+                } else if self.filteredChats.isEmpty {
+                    Text("Нет чатов")
+                        .foregroundColor(AnalyticsPalette.textSecondary)
+                }
                 ForEach(self.filteredChats, id: \.id) { chat in
                     Button(action: {
                         if self.selected.contains(chat.id) {
@@ -300,9 +333,11 @@ struct AnalyticsExportRootView: View {
                     .padding(.top, 8.0)
                 }
             }
-            .sheet(isPresented: self.$showChatPicker) {
-                AnalyticsChatSelectionSheet(isPresented: self.$showChatPicker, selected: self.$model.selectedPeerIds, chats: self.model.chats)
-            }
+            .sheet(isPresented: self.$showChatPicker, onDismiss: {
+                self.model.selectionTouched = true
+            }, content: {
+                AnalyticsChatSelectionSheet(isPresented: self.$showChatPicker, selected: self.$model.selectedPeerIds, chats: self.model.chats, isLoading: self.model.isLoadingChats)
+            })
         }
         .preferredColorScheme(.dark)
         .onAppear {

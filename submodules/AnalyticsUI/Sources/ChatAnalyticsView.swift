@@ -11,6 +11,7 @@ final class ChatAnalyticsViewModel: ObservableObject {
     @Published var isLoading = true
     @Published var progressCount = 0
     @Published var peerTitle: String = ""
+    @Published var wasCancelled = false
 
     private let lock = NSLock()
     private var cancelRequested = false
@@ -28,6 +29,7 @@ final class ChatAnalyticsViewModel: ObservableObject {
         self.lock.lock()
         self.cancelRequested = true
         self.lock.unlock()
+        self.wasCancelled = true
     }
 
     func load(context: AccountContext, peerId: PeerId, title: String) {
@@ -39,20 +41,21 @@ final class ChatAnalyticsViewModel: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let semaphore = DispatchSemaphore(value: 0)
             let counterLock = NSLock()
-            var latestCount = 0
-            let deadline = Date().addingTimeInterval(20.0)
+            var firstCount: Int?
+            let deadline = Date().addingTimeInterval(6.0)
             let preloadDisposable = AnalyticsData.preloadHistory(context: context, peerId: peerId, count: 2000, onUpdate: { [weak self] count, holeEarlier in
                 counterLock.lock()
-                if count > latestCount {
-                    latestCount = count
+                if firstCount == nil {
+                    firstCount = count
                 }
+                let grew = count >= (firstCount ?? count) + 100
                 counterLock.unlock()
                 DispatchQueue.main.async {
                     if let self, count > self.progressCount {
                         self.progressCount = count
                     }
                 }
-                if !holeEarlier {
+                if !holeEarlier || grew {
                     semaphore.signal()
                 }
             })
@@ -99,6 +102,11 @@ extension View {
 struct AnalyticsCardHeader: View {
     let title: String
     var subtitle: String?
+
+    init(title: String, subtitle: String? = nil) {
+        self.title = title
+        self.subtitle = subtitle
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2.0) {
@@ -158,7 +166,7 @@ struct AnalyticsBarsView: View {
                     RoundedRectangle(cornerRadius: 2.0)
                         .fill(AnalyticsPalette.accentGradient)
                         .frame(height: max(3.0, CGFloat(self.values[index]) / CGFloat(maximum) * self.height))
-                    Text(index % self.labelStride == 0 ? self.labels[index] : "")
+                    Text(index % max(1, self.labelStride) == 0 && index < self.labels.count ? self.labels[index] : "")
                         .font(.system(size: 8.0))
                         .foregroundColor(AnalyticsPalette.textSecondary)
                         .frame(height: 10.0)
@@ -221,7 +229,7 @@ public struct AnalyticsShareCardView: View {
                 HStack {
                     Text("HOMGRAM WRAPPED")
                         .font(.system(size: 12.0, weight: .heavy))
-                        .tracking(2.0)
+                        .kerning(2.0)
                         .foregroundColor(.white.opacity(0.7))
                     Spacer()
                     Image(systemName: "chart.bar.xaxis")
@@ -337,7 +345,7 @@ public struct ChatAnalyticsRootView: View {
                     Image(systemName: "tray")
                         .font(.system(size: 40.0))
                         .foregroundColor(AnalyticsPalette.textSecondary)
-                    Text("В локальном кэше нет сообщений")
+                    Text(self.model.wasCancelled ? "Загрузка остановлена" : "В локальном кэше нет сообщений")
                         .font(.system(size: 15.0, weight: .medium))
                         .foregroundColor(AnalyticsPalette.textSecondary)
                         .padding(.top, 8.0)
@@ -351,6 +359,9 @@ public struct ChatAnalyticsRootView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             self.model.load(context: self.context, peerId: self.peerId, title: self.peerTitle)
+        }
+        .onDisappear {
+            self.model.cancel()
         }
     }
 
@@ -373,7 +384,7 @@ public struct ChatAnalyticsRootView: View {
                     .foregroundColor(AnalyticsPalette.textSecondary)
             }
             Spacer()
-            if let stats = self.model.stats, !self.model.isLoading {
+            if let stats = self.model.stats, stats.totalMessages > 0, !self.model.isLoading {
                 Button(action: {
                     self.onShare(stats)
                 }) {
@@ -477,7 +488,7 @@ public struct ChatAnalyticsRootView: View {
         VStack(alignment: .leading, spacing: 10.0) {
             Text("ВСЕГО СООБЩЕНИЙ")
                 .font(.system(size: 11.0, weight: .bold))
-                .tracking(1.5)
+                .kerning(1.5)
                 .foregroundColor(.white.opacity(0.65))
             Text(AnalyticsUIFormat.number(stats.totalMessages))
                 .font(.system(size: 44.0, weight: .heavy))

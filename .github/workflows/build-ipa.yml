@@ -21,9 +21,9 @@ permissions:
 
 jobs:
   build:
-    # Hosted macOS capacity is unreliable right now; the watcher re-dispatches this
-    # workflow whenever GitHub cancels the job before a runner is assigned.
-    runs-on: macos-15
+    # macos-26 is the only hosted image whose macOS SDK matches its Xcode tools; macos-15's
+    # Xcode 26 builds host tools for macOS 26 that cannot run on macOS 15.
+    runs-on: macos-26
     timeout-minutes: 355
 
     steps:
@@ -131,12 +131,16 @@ jobs:
 
       - name: Package unsigned IPA
         run: |
+          set -euo pipefail
           set -x
-          IPA="$(ls -t bazel-out/applebin_ios-ios_arm64-opt-ST-*/bin/Telegram/Telegram.ipa 2>/dev/null | head -n 1)"
+          IPA="bazel-bin/Telegram/Telegram.ipa"
+          if [ ! -f "$IPA" ]; then
+            IPA="$(find bazel-out -type f -name 'Telegram.ipa' -path '*applebin_ios-ios_arm64*' | head -n 1)"
+          fi
           if [ -n "$IPA" ] && [ -f "$IPA" ]; then
             cp "$IPA" HomGram-unsigned.ipa
           else
-            APP="$(find bazel-out -type d -name 'Telegram.app' -path '*applebin_ios*' 2>/dev/null | head -n 1)"
+            APP="$(find bazel-out -type d -name 'Telegram.app' -path '*applebin_ios*' | head -n 1)"
             if [ -z "$APP" ]; then
               echo "Telegram.app not found"
               exit 1
@@ -164,6 +168,5 @@ jobs:
           name: HomGram-build-logs
           path: |
             build.log
-            analytics-check.log
           retention-days: 7
           if-no-files-found: warn

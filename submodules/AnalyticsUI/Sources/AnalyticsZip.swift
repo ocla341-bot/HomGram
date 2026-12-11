@@ -32,19 +32,27 @@ public final class AnalyticsZipWriter {
     }
 
     public func addFile(at url: URL, entryName: String) throws {
-        let values = try url.resourceValues(forKeys: [.fileSizeKey])
-        let size = UInt64(values.fileSize ?? 0)
-        guard size <= UInt64(UInt32.max) else {
-            throw AnalyticsZipError.fileTooLarge
-        }
-        let crc = try AnalyticsZipWriter.crc32OfFile(at: url)
-        let (dosTime, dosDate) = AnalyticsZipWriter.dosTimestamp(Date())
-        try self.writeLocalHeader(entryName: entryName, crc32: crc, size: UInt32(size), dosTime: dosTime, dosDate: dosDate, dataOffset: self.written)
-
         let source = try FileHandle(forReadingFrom: url)
         defer {
             try? source.close()
         }
+        let values = try url.resourceValues(forKeys: [.fileSizeKey])
+        guard let fileSize = values.fileSize else {
+            throw AnalyticsZipError.fileTooLarge
+        }
+        let size = UInt64(fileSize)
+        guard size <= UInt64(UInt32.max) else {
+            throw AnalyticsZipError.fileTooLarge
+        }
+        guard self.entries.count < 0xffff else {
+            throw AnalyticsZipError.archiveTooLarge
+        }
+        let crc = try AnalyticsZipWriter.crc32OfFile(at: url)
+        let (dosTime, dosDate) = AnalyticsZipWriter.dosTimestamp(Date())
+        let headerOffset = self.written
+        try self.writeLocalHeader(entryName: entryName, crc32: crc, size: UInt32(size), dosTime: dosTime, dosDate: dosDate)
+
+        var copied: UInt64 = 0
         while true {
             let chunk = try source.read(upToCount: 1024 * 1024)
             guard let chunk, !chunk.isEmpty else {
@@ -52,28 +60,37 @@ public final class AnalyticsZipWriter {
             }
             try self.handle.write(contentsOf: chunk)
             self.written += UInt64(chunk.count)
+            copied += UInt64(chunk.count)
         }
-        self.entries.append(CentralDirectoryEntry(name: Data(entryName.utf8), crc32: crc, size: UInt32(size), offset: UInt32(self.written - size), dosTime: dosTime, dosDate: dosDate))
+        guard copied == size else {
+            throw AnalyticsZipError.fileTooLarge
+        }
+        self.entries.append(CentralDirectoryEntry(name: Data(entryName.utf8), crc32: crc, size: UInt32(size), offset: UInt32(headerOffset), dosTime: dosTime, dosDate: dosDate))
     }
 
     public func addData(_ data: Data, entryName: String) throws {
         guard data.count <= Int(UInt32.max) else {
             throw AnalyticsZipError.fileTooLarge
         }
+        guard self.entries.count < 0xffff else {
+            throw AnalyticsZipError.archiveTooLarge
+        }
         let crc = AnalyticsZipWriter.crc32(data)
         let (dosTime, dosDate) = AnalyticsZipWriter.dosTimestamp(Date())
-        try self.writeLocalHeader(entryName: entryName, crc32: crc, size: UInt32(data.count), dosTime: dosTime, dosDate: dosDate, dataOffset: self.written)
-        let offset = self.written
+        let headerOffset = self.written
+        try self.writeLocalHeader(entryName: entryName, crc32: crc, size: UInt32(data.count), dosTime: dosTime, dosDate: dosDate)
         try self.handle.write(contentsOf: data)
         self.written += UInt64(data.count)
-        self.entries.append(CentralDirectoryEntry(name: Data(entryName.utf8), crc32: crc, size: UInt32(data.count), offset: UInt32(offset), dosTime: dosTime, dosDate: dosDate))
+        self.entries.append(CentralDirectoryEntry(name: Data(entryName.utf8), crc32: crc, size: UInt32(data.count), offset: UInt32(headerOffset), dosTime: dosTime, dosDate: dosDate))
     }
 
     public func finish() throws {
         guard !self.finished else {
             return
         }
-        self.finished = true
+        guard self.entries.count < 0xffff, self.written <= UInt64(UInt32.max) else {
+            throw AnalyticsZipError.archiveTooLarge
+        }
 
         let centralDirectoryOffset = self.written
         for entry in self.entries {
@@ -100,6 +117,9 @@ public final class AnalyticsZipWriter {
             self.written += UInt64(data.count)
         }
 
+        guard self.written <= UInt64(UInt32.max) else {
+            throw AnalyticsZipError.archiveTooLarge
+        }
         var end = Data()
         end.appendUInt32(0x06054b50)
         end.appendUInt16(0)
@@ -111,10 +131,11 @@ public final class AnalyticsZipWriter {
         end.appendUInt16(0)
         try self.handle.write(contentsOf: end)
         self.written += UInt64(end.count)
+        self.finished = true
         try self.handle.close()
     }
 
-    private func writeLocalHeader(entryName: String, crc32: UInt32, size: UInt32, dosTime: UInt16, dosDate: UInt16, dataOffset: UInt64) throws {
+    private func writeLocalHeader(entryName: String, crc32: UInt32, size: UInt32, dosTime: UInt16, dosDate: UInt16) throws {
         let name = Data(entryName.utf8)
         var data = Data()
         data.appendUInt32(0x04034b50)
@@ -130,7 +151,7 @@ public final class AnalyticsZipWriter {
         data.appendUInt16(0)
         data.append(name)
         try self.handle.write(contentsOf: data)
-        self.written = dataOffset + UInt64(data.count)
+        self.written += UInt64(data.count)
     }
 
     private static func dosTimestamp(_ date: Date) -> (UInt16, UInt16) {
@@ -198,6 +219,7 @@ public final class AnalyticsZipWriter {
 
 private enum AnalyticsZipError: Error {
     case fileTooLarge
+    case archiveTooLarge
 }
 
 private extension Data {

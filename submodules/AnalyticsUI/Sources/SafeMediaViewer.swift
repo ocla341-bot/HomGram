@@ -94,10 +94,15 @@ final class SafeMediaViewerModel: ObservableObject {
         }
     }
 
+    private var isLoadingInFlight = false
+
     func load() {
-        guard self.payload == nil, self.isLoading else {
+        guard self.payload == nil, !self.isLoadingInFlight else {
             return
         }
+        self.isLoadingInFlight = true
+        self.isLoading = true
+        self.errorText = nil
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else {
                 return
@@ -105,11 +110,13 @@ final class SafeMediaViewerModel: ObservableObject {
             do {
                 let result = try self.loadPayload()
                 DispatchQueue.main.async {
+                    self.isLoadingInFlight = false
                     self.payload = result
                     self.isLoading = false
                 }
             } catch {
                 DispatchQueue.main.async {
+                    self.isLoadingInFlight = false
                     self.errorText = "Не удалось получить медиа из локального кэша"
                     self.isLoading = false
                 }
@@ -361,6 +368,7 @@ struct SafeMediaViewerRootView: View {
     @State private var player: AVPlayer?
     @State private var isPlaying = false
     @State private var voice: SafeVoicePlayback?
+    @State private var videoEndObserver: NSObjectProtocol?
 
     init(context: AccountContext, info: EphemeralMediaInfo, messageId: Int32, onClose: @escaping () -> Void, onShareVoice: @escaping (URL) -> Void) {
         self.info = info
@@ -392,6 +400,17 @@ struct SafeMediaViewerRootView: View {
                                 .foregroundColor(.white.opacity(0.8))
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, 32.0)
+                            Button(action: {
+                                self.model.load()
+                            }) {
+                                Text("Повторить")
+                                    .font(.system(size: 13.0, weight: .semibold))
+                                    .foregroundColor(.black)
+                                    .padding(.horizontal, 16.0)
+                                    .padding(.vertical, 8.0)
+                                    .background(Capsule().fill(Color.white))
+                            }
+                            .padding(.top, 4.0)
                         }
                     } else if let payload = self.model.payload {
                         self.content(payload: payload)
@@ -515,13 +534,20 @@ struct SafeMediaViewerRootView: View {
                 self.player = self.playerFor(url: url)
                 self.player?.play()
                 self.isPlaying = true
-                NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: self.player?.currentItem, queue: .main) { _ in
+                if let observer = self.videoEndObserver {
+                    NotificationCenter.default.removeObserver(observer)
+                }
+                self.videoEndObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: self.player?.currentItem, queue: .main) { _ in
                     self.player?.seek(to: .zero)
                     self.player?.play()
                 }
             }
             .onDisappear {
                 self.player?.pause()
+                if let observer = self.videoEndObserver {
+                    NotificationCenter.default.removeObserver(observer)
+                    self.videoEndObserver = nil
+                }
             }
         case let .voice(url):
             if let voice = self.voice {
@@ -540,7 +566,7 @@ struct SafeMediaViewerRootView: View {
             return player
         }
         let player = AVPlayer(url: url)
-        player.isMuted = self.info.kind == .roundVideo
+        player.isMuted = false
         return player
     }
 

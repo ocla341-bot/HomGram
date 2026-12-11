@@ -81,9 +81,7 @@ public struct AnalyticsExportProgress {
         guard self.chatCount > 0 else {
             return 0.0
         }
-        let base = Double(self.chatIndex) / Double(self.chatCount)
-        let inside = min(0.99, Double(self.messagesProcessed) / 1000.0) / Double(self.chatCount)
-        return min(0.99, base + inside)
+        return min(0.99, Double(self.chatIndex + 1) / Double(self.chatCount))
     }
 }
 

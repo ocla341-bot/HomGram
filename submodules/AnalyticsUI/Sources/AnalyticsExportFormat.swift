@@ -43,6 +43,20 @@ public struct AnalyticsExportMessage {
 }
 
 public enum AnalyticsFormat {
+    static let htmlTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
+    static let htmlFullFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.dateFormat = "dd.MM.yyyy HH:mm:ss"
+        return formatter
+    }()
+
     public static func escapeHTML(_ value: String) -> String {
         var result = value
         result = result.replacingOccurrences(of: "&", with: "&amp;")
@@ -151,19 +165,15 @@ public enum AnalyticsFormat {
         var result = "<div class=\"message default clearfix\" id=\"message\(message.id)\">\n"
         result += "<div class=\"body\">\n"
         let date = Date(timeIntervalSince1970: TimeInterval(message.timestamp))
-        let timeFormatter = DateFormatter()
-        timeFormatter.locale = Locale(identifier: "ru_RU")
-        timeFormatter.dateFormat = "HH:mm"
-        let fullFormatter = DateFormatter()
-        fullFormatter.locale = Locale(identifier: "ru_RU")
-        fullFormatter.dateFormat = "dd.MM.yyyy HH:mm:ss"
+        let timeFormatter = AnalyticsFormat.htmlTimeFormatter
+        let fullFormatter = AnalyticsFormat.htmlFullFormatter
         result += "<div class=\"pull_right date details\" title=\"\(AnalyticsFormat.escapeHTML(fullFormatter.string(from: date)))\">\(timeFormatter.string(from: date))</div>\n"
         if let forwardName = message.forwardName {
             result += "<div class=\"forwarded body\"><div class=\"from_name\">\(AnalyticsFormat.escapeHTML(forwardName))</div></div>\n"
         }
         result += "<div class=\"from_name\">\(AnalyticsFormat.escapeHTML(message.senderName))</div>\n"
         if let replyToId = message.replyToId {
-            result += "<div class=\"reply_to details\">В ответ на <a href=\"#go_to_message\(replyToId)\">сообщение</a></div>\n"
+            result += "<div class=\"reply_to details\">В ответ на <a href=\"#message\(replyToId)\">сообщение</a></div>\n"
         }
         if !message.text.isEmpty {
             let text = AnalyticsFormat.escapeHTML(message.text).replacingOccurrences(of: "\n", with: "<br/>")
@@ -232,6 +242,23 @@ public final class DesktopHTMLExporter {
 
     public func finish() throws -> [String] {
         try self.closePage()
+        for name in self.pageNames {
+            let url = self.directory.appendingPathComponent(name)
+            let handle = try FileHandle(forWritingTo: url)
+            var footer = ""
+            if self.pageNames.count > 1 {
+                var links = "<div class=\"pagination\">"
+                for (index, pageName) in self.pageNames.enumerated() {
+                    links += "<a href=\"\(pageName)\">\(index + 1)</a>"
+                }
+                links += "</div>"
+                footer += links
+            }
+            footer += "<script src=\"\(self.jsHref)\"></script>\n</body></html>\n"
+            try handle.seekToEnd()
+            try handle.write(contentsOf: Data(footer.utf8))
+            try handle.close()
+        }
         return self.pageNames
     }
 
@@ -260,16 +287,7 @@ public final class DesktopHTMLExporter {
         guard let handle = self.currentHandle else {
             return
         }
-        var footer = "</div></div></div>\n<script src=\"\(self.jsHref)\"></script>\n</body></html>\n"
-        if self.pageNames.count > 1 {
-            var links = "<div class=\"pagination\">"
-            for (index, name) in self.pageNames.enumerated() {
-                links += "<a href=\"\(name)\">\(index + 1)</a>"
-            }
-            links += "</div>"
-            footer = footer.replacingOccurrences(of: "</div></div></div>", with: "</div>" + links + "</div></div>")
-        }
-        try handle.write(contentsOf: Data(footer.utf8))
+        try handle.write(contentsOf: Data("</div></div></div>\n".utf8))
         try handle.close()
         self.currentHandle = nil
     }
@@ -311,7 +329,7 @@ public enum AnalyticsExportAssets {
 
     public static let js = """
     (function () {
-      var links = document.querySelectorAll('a[href^="#go_to_message"]');
+      var links = document.querySelectorAll('a[href^="#message"]');
       for (var i = 0; i < links.length; i++) {
         links[i].addEventListener('click', function (event) {
           event.preventDefault();

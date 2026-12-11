@@ -89,7 +89,7 @@ public final class TelegramDesktopExportService {
         try AnalyticsExportAssets.css.write(to: cssDirectory.appendingPathComponent("style.css"), atomically: true, encoding: .utf8)
         try AnalyticsExportAssets.js.write(to: jsDirectory.appendingPathComponent("script.js"), atomically: true, encoding: .utf8)
 
-        if let accountInfo, let avatar = AnalyticsData.avatarSignal(context: self.context, peerId: accountInfo.peerId, representation: accountInfo.avatarRepresentation, size: 160.0) {
+        if self.options.includeAccountInfo, let accountInfo, let avatar = AnalyticsData.avatarSignal(context: self.context, peerId: accountInfo.peerId, representation: accountInfo.avatarRepresentation, size: 160.0) {
             if let image = self.awaitAvatar(signal: avatar), let data = image.jpegData(compressionQuality: 0.9) {
                 try? data.write(to: root.appendingPathComponent("profile_photo.jpg"))
             }
@@ -116,22 +116,27 @@ public final class TelegramDesktopExportService {
                 let header = "{\"name\":" + AnalyticsFormat.jsonString(chat.title) + ",\"type\":" + AnalyticsFormat.jsonString(self.chatTypeName(chat)) + ",\"id\":" + String(chat.id) + ",\"messages\":["
                 try handle.write(contentsOf: Data(header.utf8))
             } else {
-                var header = "{\"about\":\"Exported with HomGram\",\"personal_information\":"
-                if let accountInfo {
-                    header += "{\"first_name\":" + AnalyticsFormat.jsonString(accountInfo.name) + ",\"username\":" + AnalyticsFormat.jsonString(accountInfo.username ?? "") + ",\"phone_number\":" + AnalyticsFormat.jsonString(accountInfo.phone ?? "") + "}"
-                } else {
-                    header += "{}"
+                var header = "{\"about\":\"Exported with HomGram\""
+                if self.options.includeAccountInfo {
+                    header += ",\"personal_information\":"
+                    if let accountInfo {
+                        header += "{\"first_name\":" + AnalyticsFormat.jsonString(accountInfo.name) + ",\"username\":" + AnalyticsFormat.jsonString(accountInfo.username ?? "") + ",\"phone_number\":" + AnalyticsFormat.jsonString(accountInfo.phone ?? "") + "}"
+                    } else {
+                        header += "{}"
+                    }
                 }
                 header += ",\"contacts\":{\"list\":["
-                let contacts = AnalyticsData.loadContacts(context: self.context)
                 var contactItems: [String] = []
-                for contact in contacts {
-                    var item = "{\"first_name\":" + AnalyticsFormat.jsonString(contact.name)
-                    if let phone = contact.phone {
-                        item += ",\"phone_number\":" + AnalyticsFormat.jsonString(phone)
+                if self.options.includeContacts {
+                    let contacts = AnalyticsData.loadContacts(context: self.context)
+                    for contact in contacts {
+                        var item = "{\"first_name\":" + AnalyticsFormat.jsonString(contact.name)
+                        if let phone = contact.phone {
+                            item += ",\"phone_number\":" + AnalyticsFormat.jsonString(phone)
+                        }
+                        item += "}"
+                        contactItems.append(item)
                     }
-                    item += "}"
-                    contactItems.append(item)
                 }
                 header += contactItems.joined(separator: ",")
                 header += "]},\"chats\":{\"list\":["
@@ -175,10 +180,10 @@ public final class TelegramDesktopExportService {
                 if self.isCancelled {
                     throw AnalyticsExportError.cancelled
                 }
-                if let dateFrom = self.options.dateFrom, message.timestamp < Int32(dateFrom.timeIntervalSince1970) {
+                if let dateFrom = self.options.dateFrom, Int64(message.timestamp) < Int64(dateFrom.timeIntervalSince1970) {
                     continue
                 }
-                if let dateTo = self.options.dateTo, message.timestamp > Int32(dateTo.timeIntervalSince1970) {
+                if let dateTo = self.options.dateTo, Int64(message.timestamp) > Int64(dateTo.timeIntervalSince1970) {
                     continue
                 }
                 let kind = AnalyticsData.mediaKind(for: message.media)
@@ -374,7 +379,13 @@ public final class TelegramDesktopExportService {
 
         let folder = chatDirectory.appendingPathComponent(kind.folderName)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
-        let fileName = kind.folderName.replacingOccurrences(of: "s", with: "") + "_\(message.id.id)." + self.fileExtension(mimeType: mimeType, kind: kind)
+        let fileExtension: String
+        if kind == .photo {
+            fileExtension = "jpg"
+        } else {
+            fileExtension = self.fileExtension(mimeType: mimeType, kind: kind)
+        }
+        let fileName = kind.folderName.replacingOccurrences(of: "s", with: "") + "_\(message.id.id)." + fileExtension
         let destination = folder.appendingPathComponent(fileName)
         try? FileManager.default.removeItem(at: destination)
         guard self.copyResource(resourceData: resourceData, to: destination) else {
@@ -469,7 +480,7 @@ public final class TelegramDesktopExportService {
     private func awaitFetch(mediaBox: MediaBox, resource: MediaResource) -> Bool {
         let semaphore = DispatchSemaphore(value: 0)
         var success = false
-        let disposable = mediaBox.fetchedResource(resource, parameters: nil).startStandalone(next: { _ in
+        let disposable = mediaBox.fetchedResource(resource, parameters: nil, implNext: true).startStandalone(next: { _ in
             success = true
             semaphore.signal()
         }, error: { _ in

@@ -220,6 +220,13 @@ final class AnalyticsExportViewController: AnalyticsHostingViewController<Analyt
         self.endBackgroundExecution()
     }
 
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if self.isMovingFromParent {
+            self.model.cancel()
+        }
+    }
+
     private func beginBackgroundExecution() {
         guard self.backgroundTask == .invalid else {
             return

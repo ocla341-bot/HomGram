@@ -73,6 +73,9 @@ private func errorDescription(_ error: Error) -> String {
     return "\(error.domain) \(error.code): \(error.localizedDescription)"
 }
 
+// The iOS 27 `CTCellularPlanStatus` API only exists in the Xcode 27 SDK. Keep this block out of
+// the compilation when building with Xcode 26 (the symbol would not resolve at all).
+#if compiler(>=6.5)
 @available(iOS 27.0, *)
 private func authorizationName(_ value: CTCellularPlanStatusAuthorization) -> String {
     switch value {
@@ -175,6 +178,7 @@ private func runSimPlanStatusCheck(phoneNumber: String) async -> SimPlanStatusCh
     ]
     return SimPlanStatusCheckReport(verdict: verdict, details: details)
 }
+#endif
 
 private func presentSimPlanStatusResult(context: AccountContext, phoneNumber: String, report: SimPlanStatusCheckReport, present: @escaping (ViewController) -> Void) {
     Logger.shared.log("SimPlanCheck", ([report.verdict] + report.details).joined(separator: " | "))
@@ -200,6 +204,7 @@ private func presentSimPlanStatusResult(context: AccountContext, phoneNumber: St
 }
 
 private func runSimPlanStatusCheckAndPresent(context: AccountContext, phoneNumber: String, present: @escaping (ViewController) -> Void) {
+    #if compiler(>=6.5)
     guard #available(iOS 27.0, *) else {
         return
     }
@@ -207,6 +212,7 @@ private func runSimPlanStatusCheckAndPresent(context: AccountContext, phoneNumbe
         let report = await runSimPlanStatusCheck(phoneNumber: phoneNumber)
         presentSimPlanStatusResult(context: context, phoneNumber: phoneNumber, report: report, present: present)
     }
+    #endif
 }
 
 private func presentSimPlanOtherNumberInput(context: AccountContext, present: @escaping (ViewController) -> Void) {

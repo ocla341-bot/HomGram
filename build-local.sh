@@ -8,6 +8,12 @@ cd "$(dirname "$0")"
 echo "== Xcode =="
 xcodebuild -version
 xcrun --sdk iphoneos --show-sdk-version || true
+REQUIRED_XCODE="$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')"
+CURRENT_XCODE="$(xcodebuild -version | awk '/^Xcode /{print $2}')"
+if [ "$CURRENT_XCODE" != "$REQUIRED_XCODE" ]; then
+  echo "WARNING: versions.json expects Xcode $REQUIRED_XCODE, installed is $CURRENT_XCODE."
+  echo "The iOS 27-only DebugSettingsUI code is compiler-guarded, so Xcode 26 usually works."
+fi
 
 echo "== Submodules =="
 git submodule sync --recursive
@@ -28,8 +34,11 @@ python3 -u build-system/Make/Make.py \
   --buildNumber=10000 2>&1 | tee build-local.log
 
 echo "== Locating IPA =="
-IPA="$(find bazel-out -name 'Telegram.ipa' -path '*applebin_ios*' -print -quit || true)"
-if [ -z "$IPA" ]; then
+IPA="bazel-bin/Telegram/Telegram.ipa"
+if [ ! -f "$IPA" ]; then
+  IPA="$(find bazel-out -type f -name 'Telegram.ipa' -path '*applebin_ios*' | head -n 1)"
+fi
+if [ -z "$IPA" ] || [ ! -f "$IPA" ]; then
   echo "IPA not found. Check build-local.log"
   exit 1
 fi
