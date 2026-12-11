@@ -1,0 +1,174 @@
+name: Build HomGram unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number (CFBundleVersion)'
+        required: false
+        default: '10000'
+  push:
+    branches:
+      - main
+      - master
+
+concurrency:
+  group: homgram-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 355
+
+    steps:
+      - name: Checkout HomGram
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Checkout submodules (shallow, fallback to full)
+        run: |
+          set -x
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1 || git submodule update --init --recursive
+          git submodule status | head -n 20
+
+      - name: Free disk space
+        run: |
+          set -x
+          df -h /
+          sudo rm -rf /Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
+          sudo rm -rf /Applications/Xcode_*.app/Contents/Developer/Platforms/*.platform/Library/Developer/CoreSimulator/Profiles/Runtimes/* || true
+          rm -rf "$HOME/Library/Developer/CoreSimulator" || true
+          rm -rf "$HOME/Library/Developer/Xcode/DerivedData" || true
+          rm -rf "$HOME/Library/Caches/Homebrew" || true
+          rm -rf "$HOME/Library/Caches/org.swift.swiftpm" || true
+          df -h /
+
+      - name: Select Xcode and free old Xcodes
+        run: |
+          set -x
+          XCODE_PATH=$(python3 - <<'PY'
+import glob
+import re
+candidates = glob.glob('/Applications/Xcode*.app')
+def key(path):
+    match = re.search(r'Xcode_?([0-9]+(?:\.[0-9]+)*)', path)
+    if not match:
+        return (0,)
+    return tuple(int(part) for part in match.group(1).split('.'))
+candidates.sort(key=key)
+print(candidates[-1] if candidates else '')
+PY
+)
+          if [ -z "$XCODE_PATH" ]; then
+            echo "No Xcode found"
+            exit 1
+          fi
+          echo "Selected $XCODE_PATH"
+          for candidate in /Applications/Xcode*.app; do
+            if [ "$candidate" != "$XCODE_PATH" ]; then
+              sudo rm -rf "$candidate" || true
+            fi
+          done
+          sudo xcode-select -s "$XCODE_PATH"
+          echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          df -h /
+
+      - name: Prepare Metal toolchain (Xcode 26+)
+        run: |
+          set -x
+          xcrun metal --version || true
+          if ! xcrun metal --version >/dev/null 2>&1; then
+            sudo xcodebuild -downloadComponent MetalToolchain || true
+          fi
+          if [ ! -d /Volumes/MetalToolchainCryptex ]; then
+            METAL_DMG="$(ls -t /System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain/*.asset/AssetData/Restore/*.dmg 2>/dev/null | head -n 1)"
+            if [ -n "$METAL_DMG" ]; then
+              sudo hdiutil attach "$METAL_DMG" -mountpoint /Volumes/MetalToolchainCryptex -nobrowse -quiet || true
+            fi
+          fi
+          METAL_REAL=/Volumes/MetalToolchainCryptex/Metal.xctoolchain/usr/bin/metal
+          if [ -x "$METAL_REAL" ] && ! xcrun metal --version >/dev/null 2>&1; then
+            sudo ln -sf "$METAL_REAL" "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/bin/metal" || true
+          fi
+          xcrun metal --version || true
+          xcrun -f metallib || true
+
+      - name: Import fake codesigning certificates
+        run: |
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+
+      - name: Compile-check AnalyticsUI module
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --overrideBazelVersion \
+            --bazelUserRoot=/private/var/tmp/_bazel_homgram \
+            build \
+            --configurationPath=build-system/telegram-analytics-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber=10000 \
+            --target=//submodules/AnalyticsUI:AnalyticsUI 2>&1 | tee analytics-check.log
+
+      - name: Build HomGram (release_arm64, unsigned)
+        run: |
+          set -o pipefail
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --overrideBazelVersion \
+            --bazelUserRoot=/private/var/tmp/_bazel_homgram \
+            build \
+            --configurationPath=build-system/telegram-analytics-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber=${{ github.event.inputs.build_number || '10000' }} 2>&1 | tee -a build.log
+
+      - name: Package unsigned IPA
+        run: |
+          set -x
+          IPA="$(ls -t bazel-out/applebin_ios-ios_arm64-opt-ST-*/bin/Telegram/Telegram.ipa 2>/dev/null | head -n 1)"
+          if [ -n "$IPA" ] && [ -f "$IPA" ]; then
+            cp "$IPA" HomGram-unsigned.ipa
+          else
+            APP="$(find bazel-out -type d -name 'Telegram.app' -path '*applebin_ios*' 2>/dev/null | head -n 1)"
+            if [ -z "$APP" ]; then
+              echo "Telegram.app not found"
+              exit 1
+            fi
+            rm -rf Payload
+            mkdir -p Payload
+            cp -R "$APP" Payload/
+            zip -qry HomGram-unsigned.ipa Payload
+          fi
+          ls -lh HomGram-unsigned.ipa
+          unzip -l HomGram-unsigned.ipa | head -n 20
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomGram-unsigned-ipa
+          path: HomGram-unsigned.ipa
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomGram-build-logs
+          path: |
+            build.log
+            analytics-check.log
+          retention-days: 7
+          if-no-files-found: warn

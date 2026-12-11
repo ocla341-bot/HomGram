@@ -1,0 +1,586 @@
+import Foundation
+import SwiftUI
+import UIKit
+import Postbox
+import TelegramCore
+import AccountContext
+
+final class ChatAnalyticsViewModel: ObservableObject {
+    @Published var stats: AnalyticsChatStats?
+    @Published var isLoading = true
+    @Published var progressCount = 0
+    @Published var peerTitle: String = ""
+
+    private let lock = NSLock()
+    private var cancelRequested = false
+    private var started = false
+
+    private var isCancelled: Bool {
+        self.lock.lock()
+        defer {
+            self.lock.unlock()
+        }
+        return self.cancelRequested
+    }
+
+    func cancel() {
+        self.lock.lock()
+        self.cancelRequested = true
+        self.lock.unlock()
+    }
+
+    func load(context: AccountContext, peerId: PeerId, title: String) {
+        guard !self.started else {
+            return
+        }
+        self.started = true
+        self.peerTitle = title
+        DispatchQueue.global(qos: .userInitiated).async {
+            let messages = AnalyticsData.loadMessages(context: context, peerId: peerId, limit: 200000, shouldCancel: { [weak self] in
+                return self?.isCancelled ?? true
+            }, progress: { [weak self] count in
+                DispatchQueue.main.async {
+                    self?.progressCount = count
+                }
+            })
+            let stats = AnalyticsCalculator.compute(messages: messages)
+            DispatchQueue.main.async {
+                self.stats = stats
+                self.isLoading = false
+                let summary = "\(AnalyticsUIFormat.number(stats.totalMessages)) сообщений · \(stats.sentByMe) вы / \(stats.sentByPeer) собеседник"
+                AnalyticsSummaryCache.shared.store(peerId: peerId.toInt64(), summary: summary)
+            }
+        }
+    }
+}
+
+extension View {
+    func analyticsCard(padding: CGFloat = 16.0) -> some View {
+        return self
+            .padding(padding)
+            .background(
+                RoundedRectangle(cornerRadius: 20.0)
+                    .fill(AnalyticsPalette.cardGradient)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20.0)
+                            .stroke(Color.white.opacity(0.05), lineWidth: 1.0)
+                    )
+            )
+    }
+}
+
+struct AnalyticsCardHeader: View {
+    let title: String
+    var subtitle: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2.0) {
+            Text(self.title)
+                .font(.system(size: 12.0, weight: .semibold))
+                .foregroundColor(AnalyticsPalette.textSecondary)
+                .textCase(.uppercase)
+            if let subtitle = self.subtitle {
+                Text(subtitle)
+                    .font(.system(size: 11.0))
+                    .foregroundColor(AnalyticsPalette.textSecondary.opacity(0.7))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct AnalyticsComparisonRow: View {
+    let title: String
+    let value: String
+    let fraction: Double
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5.0) {
+            HStack {
+                Text(self.title)
+                    .font(.system(size: 13.0, weight: .medium))
+                    .foregroundColor(.white)
+                Spacer()
+                Text(self.value)
+                    .font(.system(size: 13.0, weight: .semibold))
+                    .foregroundColor(self.color)
+            }
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(self.color).frame(width: max(3.0, geometry.size.width * CGFloat(min(1.0, max(0.0, self.fraction)))))
+                }
+            }
+            .frame(height: 7.0)
+        }
+    }
+}
+
+struct AnalyticsBarsView: View {
+    let values: [Int]
+    let labels: [String]
+    let labelStride: Int
+    var height: CGFloat = 90.0
+
+    var body: some View {
+        let maximum = max(1, self.values.max() ?? 1)
+        HStack(alignment: .bottom, spacing: 3.0) {
+            ForEach(0 ..< self.values.count, id: \.self) { index in
+                VStack(spacing: 4.0) {
+                    RoundedRectangle(cornerRadius: 2.0)
+                        .fill(AnalyticsPalette.accentGradient)
+                        .frame(height: max(3.0, CGFloat(self.values[index]) / CGFloat(maximum) * self.height))
+                    Text(index % self.labelStride == 0 ? self.labels[index] : "")
+                        .font(.system(size: 8.0))
+                        .foregroundColor(AnalyticsPalette.textSecondary)
+                        .frame(height: 10.0)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+struct AnalyticsTopItemsCard: View {
+    let title: String
+    let items: [AnalyticsCountItem]
+    let emptyText: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10.0) {
+            AnalyticsCardHeader(title: self.title)
+            if self.items.isEmpty {
+                Text(self.emptyText)
+                    .font(.system(size: 13.0))
+                    .foregroundColor(AnalyticsPalette.textSecondary)
+            } else {
+                ForEach(0 ..< self.items.count, id: \.self) { index in
+                    let item = self.items[index]
+                    HStack(spacing: 10.0) {
+                        Text("\(index + 1)")
+                            .font(.system(size: 12.0, weight: .bold))
+                            .foregroundColor(AnalyticsPalette.textSecondary)
+                            .frame(width: 16.0)
+                        Text(item.value)
+                            .font(.system(size: 15.0, weight: .medium))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Spacer()
+                        Text(String(item.count))
+                            .font(.system(size: 13.0, weight: .semibold))
+                            .foregroundColor(AnalyticsPalette.accent)
+                    }
+                }
+            }
+        }
+        .analyticsCard()
+    }
+}
+
+public struct AnalyticsShareCardView: View {
+    let peerTitle: String
+    let stats: AnalyticsChatStats
+
+    public init(peerTitle: String, stats: AnalyticsChatStats) {
+        self.peerTitle = peerTitle
+        self.stats = stats
+    }
+
+    public var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.10, green: 0.08, blue: 0.28), Color(red: 0.30, green: 0.12, blue: 0.45), Color(red: 0.08, green: 0.20, blue: 0.42)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(alignment: .leading, spacing: 18.0) {
+                HStack {
+                    Text("HOMGRAM WRAPPED")
+                        .font(.system(size: 12.0, weight: .heavy))
+                        .tracking(2.0)
+                        .foregroundColor(.white.opacity(0.7))
+                    Spacer()
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.system(size: 18.0, weight: .bold))
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                Text("Наша переписка")
+                    .font(.system(size: 26.0, weight: .bold))
+                    .foregroundColor(.white)
+                HStack(spacing: 14.0) {
+                    ZStack {
+                        Circle().fill(Color.white.opacity(0.15)).frame(width: 54.0, height: 54.0)
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 24.0))
+                            .foregroundColor(.white.opacity(0.9))
+                            .blur(radius: 6.0)
+                    }
+                    VStack(alignment: .leading, spacing: 2.0) {
+                        Text("Собеседник")
+                            .font(.system(size: 16.0, weight: .semibold))
+                            .foregroundColor(.white)
+                            .blur(radius: 5.0)
+                        Text("имя скрыто для приватности")
+                            .font(.system(size: 10.0))
+                            .foregroundColor(.white.opacity(0.5))
+                    }
+                }
+                HStack(spacing: 10.0) {
+                    self.metric(value: AnalyticsUIFormat.number(self.stats.totalMessages), title: "сообщений")
+                    self.metric(value: String(self.stats.sentByMe), title: "от вас")
+                    self.metric(value: String(self.stats.sentByPeer), title: "от него")
+                }
+                VStack(alignment: .leading, spacing: 10.0) {
+                    self.line(title: "Вы начинаете разговор", value: AnalyticsUIFormat.percent(self.stats.myInitiatorPercent))
+                    self.line(title: "Собеседник начинает", value: AnalyticsUIFormat.percent(self.stats.peerInitiatorPercent))
+                    self.line(title: "Ваш средний ответ", value: AnalyticsUIFormat.duration(self.stats.myAverageResponse))
+                    self.line(title: "Его средний ответ", value: AnalyticsUIFormat.duration(self.stats.peerAverageResponse))
+                    self.line(title: "Ваших слов", value: AnalyticsUIFormat.number(self.stats.me.wordCount))
+                }
+                if let first = self.stats.firstMessageDate {
+                    Text("Вместе с \(AnalyticsUIFormat.date(first))")
+                        .font(.system(size: 11.0))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                Spacer(minLength: 0)
+                Text("homgram · локальная аналитика")
+                    .font(.system(size: 9.0, weight: .medium))
+                    .foregroundColor(.white.opacity(0.4))
+            }
+            .padding(24.0)
+        }
+        .frame(width: 360.0, height: 450.0)
+        .clipShape(RoundedRectangle(cornerRadius: 24.0))
+    }
+
+    private func metric(value: String, title: String) -> some View {
+        VStack(alignment: .leading, spacing: 2.0) {
+            Text(value)
+                .font(.system(size: 20.0, weight: .heavy))
+                .foregroundColor(.white)
+            Text(title)
+                .font(.system(size: 10.0))
+                .foregroundColor(.white.opacity(0.6))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10.0)
+        .background(RoundedRectangle(cornerRadius: 12.0).fill(Color.white.opacity(0.1)))
+    }
+
+    private func line(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 12.0))
+                .foregroundColor(.white.opacity(0.75))
+            Spacer()
+            Text(value)
+                .font(.system(size: 12.0, weight: .semibold))
+                .foregroundColor(.white)
+        }
+    }
+}
+
+public struct ChatAnalyticsRootView: View {
+    private let context: AccountContext
+    private let peerId: PeerId
+    private let peerTitle: String
+    private let onClose: () -> Void
+    private let onShare: (AnalyticsChatStats) -> Void
+    private let onExport: () -> Void
+
+    @StateObject private var model = ChatAnalyticsViewModel()
+
+    public init(context: AccountContext, peerId: PeerId, peerTitle: String, onClose: @escaping () -> Void, onShare: @escaping (AnalyticsChatStats) -> Void, onExport: @escaping () -> Void) {
+        self.context = context
+        self.peerId = peerId
+        self.peerTitle = peerTitle
+        self.onClose = onClose
+        self.onShare = onShare
+        self.onExport = onExport
+    }
+
+    public var body: some View {
+        ZStack {
+            AnalyticsGradientBackground()
+            VStack(spacing: 0) {
+                self.header
+                if self.model.isLoading {
+                    self.loadingView
+                } else if let stats = self.model.stats, stats.totalMessages > 0 {
+                    self.content(stats: stats)
+                } else {
+                    Spacer()
+                    Image(systemName: "tray")
+                        .font(.system(size: 40.0))
+                        .foregroundColor(AnalyticsPalette.textSecondary)
+                    Text("В локальном кэше нет сообщений")
+                        .font(.system(size: 15.0, weight: .medium))
+                        .foregroundColor(AnalyticsPalette.textSecondary)
+                        .padding(.top, 8.0)
+                    Text("Откройте чат в Telegram, чтобы история загрузилась")
+                        .font(.system(size: 12.0))
+                        .foregroundColor(AnalyticsPalette.textSecondary.opacity(0.7))
+                    Spacer()
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            self.model.load(context: self.context, peerId: self.peerId, title: self.peerTitle)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12.0) {
+            Button(action: self.onClose) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18.0, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 34.0, height: 34.0)
+                    .background(Circle().fill(Color.white.opacity(0.08)))
+            }
+            VStack(alignment: .leading, spacing: 1.0) {
+                Text(self.peerTitle)
+                    .font(.system(size: 18.0, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                Text("Детальная аналитика чата")
+                    .font(.system(size: 11.0))
+                    .foregroundColor(AnalyticsPalette.textSecondary)
+            }
+            Spacer()
+            if let stats = self.model.stats, !self.model.isLoading {
+                Button(action: {
+                    self.onShare(stats)
+                }) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 15.0, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 34.0, height: 34.0)
+                        .background(Circle().fill(AnalyticsPalette.accentGradient))
+                }
+            }
+        }
+        .padding(.horizontal, 16.0)
+        .padding(.top, 10.0)
+        .padding(.bottom, 8.0)
+    }
+
+    private var loadingView: some View {
+        VStack(spacing: 12.0) {
+            Spacer()
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+            Text("Читаем историю из Postbox")
+                .font(.system(size: 15.0, weight: .semibold))
+                .foregroundColor(.white)
+            Text("Загружено \(AnalyticsUIFormat.number(self.model.progressCount)) сообщений")
+                .font(.system(size: 13.0))
+                .foregroundColor(AnalyticsPalette.textSecondary)
+            Text("Если сообщений мало, история догружается пачками. Это может занять время.")
+                .font(.system(size: 11.0))
+                .foregroundColor(AnalyticsPalette.textSecondary.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40.0)
+            Button(action: {
+                self.model.cancel()
+            }) {
+                Text("Остановить загрузку")
+                    .font(.system(size: 13.0, weight: .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16.0)
+                    .padding(.vertical, 9.0)
+                    .background(Capsule().fill(Color.white.opacity(0.1)))
+            }
+            .padding(.top, 6.0)
+            Spacer()
+        }
+    }
+
+    private func content(stats: AnalyticsChatStats) -> some View {
+        ScrollView {
+            VStack(spacing: 12.0) {
+                self.heroCard(stats: stats)
+                self.initiatorCard(stats: stats)
+                self.responseCard(stats: stats)
+                self.contributionCard(stats: stats)
+                HStack(alignment: .top, spacing: 12.0) {
+                    AnalyticsTopItemsCard(title: "Топ слов · вы", items: stats.me.topWords, emptyText: "Пока нет данных")
+                    AnalyticsTopItemsCard(title: "Топ слов · собеседник", items: stats.peer.topWords, emptyText: "Пока нет данных")
+                }
+                HStack(alignment: .top, spacing: 12.0) {
+                    AnalyticsTopItemsCard(title: "Топ эмодзи · вы", items: stats.me.topEmojis, emptyText: "Пока нет данных")
+                    AnalyticsTopItemsCard(title: "Топ эмодзи · собеседник", items: stats.peer.topEmojis, emptyText: "Пока нет данных")
+                }
+                self.hoursCard(stats: stats)
+                self.monthsCard(stats: stats)
+                self.recordsCard(stats: stats)
+                VStack(spacing: 8.0) {
+                    Button(action: {
+                        self.onShare(stats)
+                    }) {
+                        HStack(spacing: 6.0) {
+                            Image(systemName: "square.and.arrow.up")
+                            Text("Поделиться карточкой")
+                        }
+                        .font(.system(size: 15.0, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13.0)
+                        .background(RoundedRectangle(cornerRadius: 14.0).fill(AnalyticsPalette.accentGradient))
+                    }
+                    Button(action: self.onExport) {
+                        HStack(spacing: 6.0) {
+                            Image(systemName: "archivebox")
+                            Text("Экспорт чата")
+                        }
+                        .font(.system(size: 15.0, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13.0)
+                        .background(RoundedRectangle(cornerRadius: 14.0).fill(Color.white.opacity(0.08)))
+                    }
+                }
+                .padding(.top, 4.0)
+                .padding(.bottom, 30.0)
+            }
+            .padding(.horizontal, 14.0)
+            .padding(.top, 6.0)
+        }
+    }
+
+    private func heroCard(stats: AnalyticsChatStats) -> some View {
+        VStack(alignment: .leading, spacing: 10.0) {
+            Text("ВСЕГО СООБЩЕНИЙ")
+                .font(.system(size: 11.0, weight: .bold))
+                .tracking(1.5)
+                .foregroundColor(.white.opacity(0.65))
+            Text(AnalyticsUIFormat.number(stats.totalMessages))
+                .font(.system(size: 44.0, weight: .heavy))
+                .foregroundColor(.white)
+            HStack(spacing: 16.0) {
+                self.heroMetric(title: "Вы", value: String(stats.sentByMe), color: AnalyticsPalette.accent)
+                self.heroMetric(title: "Собеседник", value: String(stats.sentByPeer), color: AnalyticsPalette.warm)
+                self.heroMetric(title: "Активных дней", value: String(stats.activeDays), color: AnalyticsPalette.positive)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18.0)
+        .background(
+            RoundedRectangle(cornerRadius: 22.0)
+                .fill(LinearGradient(colors: [Color(red: 0.24, green: 0.20, blue: 0.62), Color(red: 0.42, green: 0.18, blue: 0.48)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        )
+    }
+
+    private func heroMetric(title: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1.0) {
+            Text(value)
+                .font(.system(size: 18.0, weight: .bold))
+                .foregroundColor(.white)
+            Text(title)
+                .font(.system(size: 10.0))
+                .foregroundColor(color.opacity(0.95))
+        }
+    }
+
+    private func initiatorCard(stats: AnalyticsChatStats) -> some View {
+        VStack(alignment: .leading, spacing: 12.0) {
+            AnalyticsCardHeader(title: "Кто начинает разговор", subtitle: "После паузы больше 6 часов")
+            AnalyticsComparisonRow(title: "Вы", value: AnalyticsUIFormat.percent(stats.myInitiatorPercent), fraction: stats.myInitiatorPercent / 100.0, color: AnalyticsPalette.accent)
+            AnalyticsComparisonRow(title: "Собеседник", value: AnalyticsUIFormat.percent(stats.peerInitiatorPercent), fraction: stats.peerInitiatorPercent / 100.0, color: AnalyticsPalette.warm)
+        }
+        .analyticsCard()
+    }
+
+    private func responseCard(stats: AnalyticsChatStats) -> some View {
+        VStack(alignment: .leading, spacing: 12.0) {
+            AnalyticsCardHeader(title: "Среднее время ответа", subtitle: "Паузы дольше 24 часов не учитываются")
+            HStack(spacing: 12.0) {
+                self.responseBox(title: "Ваш ответ", value: AnalyticsUIFormat.duration(stats.myAverageResponse), color: AnalyticsPalette.accent)
+                self.responseBox(title: "Ответ собеседника", value: AnalyticsUIFormat.duration(stats.peerAverageResponse), color: AnalyticsPalette.warm)
+            }
+        }
+        .analyticsCard()
+    }
+
+    private func responseBox(title: String, value: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4.0) {
+            Text(value)
+                .font(.system(size: 22.0, weight: .bold))
+                .foregroundColor(.white)
+            Text(title)
+                .font(.system(size: 11.0))
+                .foregroundColor(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12.0)
+        .background(RoundedRectangle(cornerRadius: 14.0).fill(Color.white.opacity(0.06)))
+    }
+
+    private func contributionCard(stats: AnalyticsChatStats) -> some View {
+        VStack(alignment: .leading, spacing: 12.0) {
+            AnalyticsCardHeader(title: "Объём вклада", subtitle: "Слова и средняя длина сообщения")
+            self.contributionRow(title: "Вы", words: stats.me.wordCount, characters: stats.me.characterCount, average: stats.me.averageMessageLength, color: AnalyticsPalette.accent)
+            Divider().background(Color.white.opacity(0.08))
+            self.contributionRow(title: "Собеседник", words: stats.peer.wordCount, characters: stats.peer.characterCount, average: stats.peer.averageMessageLength, color: AnalyticsPalette.warm)
+        }
+        .analyticsCard()
+    }
+
+    private func contributionRow(title: String, words: Int, characters: Int, average: Double, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 3.0) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 14.0, weight: .semibold))
+                    .foregroundColor(.white)
+                Spacer()
+                Text("\(AnalyticsUIFormat.number(words)) слов")
+                    .font(.system(size: 13.0, weight: .semibold))
+                    .foregroundColor(color)
+            }
+            Text("\(AnalyticsUIFormat.number(characters)) символов · \(String(format: "%.0f", average)) симв. в сообщении")
+                .font(.system(size: 11.0))
+                .foregroundColor(AnalyticsPalette.textSecondary)
+        }
+    }
+
+    private func hoursCard(stats: AnalyticsChatStats) -> some View {
+        VStack(alignment: .leading, spacing: 10.0) {
+            AnalyticsCardHeader(title: "Активность по часам", subtitle: "Когда вы чаще пишете")
+            AnalyticsBarsView(values: stats.hourlyActivity, labels: (0 ..< 24).map { String(format: "%02d", $0) }, labelStride: 4)
+        }
+        .analyticsCard()
+    }
+
+    private func monthsCard(stats: AnalyticsChatStats) -> some View {
+        let monthLabels = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+        return VStack(alignment: .leading, spacing: 10.0) {
+            AnalyticsCardHeader(title: "Активность по месяцам")
+            AnalyticsBarsView(values: stats.monthlyActivity, labels: monthLabels, labelStride: 1, height: 70.0)
+        }
+        .analyticsCard()
+    }
+
+    private func recordsCard(stats: AnalyticsChatStats) -> some View {
+        VStack(alignment: .leading, spacing: 10.0) {
+            AnalyticsCardHeader(title: "Рекорды чата")
+            HStack {
+                VStack(alignment: .leading, spacing: 2.0) {
+                    Text(AnalyticsUIFormat.date(stats.firstMessageDate))
+                        .font(.system(size: 15.0, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("Первое сообщение")
+                        .font(.system(size: 11.0))
+                        .foregroundColor(AnalyticsPalette.textSecondary)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2.0) {
+                    Text(AnalyticsUIFormat.dayMonth(stats.topDayDate))
+                        .font(.system(size: 15.0, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("\(stats.topDayCount) сообщений · рекорд дня")
+                        .font(.system(size: 11.0))
+                        .foregroundColor(AnalyticsPalette.textSecondary)
+                }
+            }
+        }
+        .analyticsCard()
+    }
+}

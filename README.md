@@ -1,3 +1,30 @@
+# HomGram
+
+HomGram — персональная сборка Telegram-iOS (архитектура Postbox / TelegramCore / SwiftSignalKit / Display) с локальной аналитикой переписок и полноценным экспортом данных в формате Telegram Desktop.
+
+## Что добавлено
+
+- **Настройки → Аналитика**: список личных чатов с людьми (без ботов, сервисных аккаунтов и «Избранного»), поиск по имени/юзернейму.
+- **Детальная статистика чата**: количество сообщений, инициатор общения (пауза > 6 часов), среднее время ответа (паузы > 24 часов игнорируются), слова/символы, топ-5 слов и эмодзи, активность по часам и месяцам, рекорды чата.
+- **Карточка статистики**: рендер в `UIImage` с размытием имени и аватара собеседника + `UIActivityViewController`.
+- **Экспорт данных**: HTML (`export_results.html`, `messages.html`, `messages2.html`, `css/style.css`) и JSON (`result.json`) по схеме Telegram Desktop, потоковая запись на диск, медиа из `Postbox`, лимит размера файла 1–500 МБ, упаковка в `.zip`.
+- **Сборка**: `.github/workflows/build-ipa.yml` собирает неподписанный (fake-signed) `HomGram-unsigned.ipa` на `macos-latest` с `API_ID=17349` и `API_HASH` из `build-system/telegram-analytics-configuration.json`.
+
+## Сборка
+
+```bash
+python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+python3 build-system/Make/Make.py \
+  --overrideXcodeVersion --overrideBazelVersion \
+  build \
+  --configurationPath=build-system/telegram-analytics-configuration.json \
+  --codesigningInformationPath=build-system/fake-codesigning \
+  --configuration=release_arm64 \
+  --buildNumber=10000
+```
+
+---
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.

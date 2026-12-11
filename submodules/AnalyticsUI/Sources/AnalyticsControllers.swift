@@ -1,0 +1,202 @@
+import Foundation
+import UIKit
+import SwiftUI
+import AsyncDisplayKit
+import Display
+import Postbox
+import TelegramCore
+import AccountContext
+
+class AnalyticsHostingViewController<Content: View>: ViewController {
+    let host: UIHostingController<Content>
+
+    init(rootView: Content) {
+        self.host = UIHostingController(rootView: rootView)
+        super.init(navigationBarPresentationData: nil)
+        self.host.view.backgroundColor = UIColor.clear
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        return .lightContent
+    }
+
+    override func loadDisplayNode() {
+        let node = ASDisplayNode()
+        node.backgroundColor = UIColor(red: 0.043, green: 0.063, blue: 0.106, alpha: 1.0)
+        node.clipsToBounds = true
+        self.displayNode = node
+        self.displayNodeDidLoad()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.addChild(self.host)
+        self.displayNode.view.addSubview(self.host.view)
+        self.host.didMove(toParent: self)
+    }
+
+    override func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
+        super.containerLayoutUpdated(layout, transition: transition)
+        self.host.view.frame = CGRect(origin: CGPoint(), size: layout.size)
+        let safeInsets = layout.safeInsets
+        self.host.additionalSafeAreaInsets = UIEdgeInsets(top: safeInsets.top, left: safeInsets.left, bottom: safeInsets.bottom, right: safeInsets.right)
+    }
+}
+
+final class AnalyticsFlowCoordinator {
+    let context: AccountContext
+    weak var viewController: ViewController?
+    weak var presenter: UIViewController?
+
+    init(context: AccountContext) {
+        self.context = context
+    }
+
+    func close() {
+        guard let viewController else {
+            return
+        }
+        if let navigationController = viewController.navigationController {
+            navigationController.popViewController(animated: true)
+        }
+    }
+
+    func openChat(peerId: PeerId, title: String) {
+        let controller = ChatAnalyticsDetailViewController(context: self.context, peerId: peerId, peerTitle: title, coordinator: self)
+        self.viewController?.push(controller)
+    }
+
+    func openExport(peerId: PeerId?, title: String?) {
+        let controller = AnalyticsExportViewController(context: self.context, presetPeerId: peerId?.toInt64(), presetTitle: title, coordinator: self)
+        self.viewController?.push(controller)
+    }
+
+    func shareCard(stats: AnalyticsChatStats, peerTitle: String) {
+        guard let presenter else {
+            return
+        }
+        let card = AnalyticsShareCardView(peerTitle: peerTitle, stats: stats)
+        let cardSize = CGSize(width: 360.0, height: 450.0)
+        var renderedImage: UIImage?
+        if #available(iOS 16.0, *) {
+            let renderer = ImageRenderer(content: card)
+            renderer.scale = 3.0
+            renderer.proposedSize = ProposedViewSize(width: cardSize.width, height: cardSize.height)
+            renderedImage = renderer.uiImage
+        }
+        if renderedImage == nil {
+            let hostingController = UIHostingController(rootView: card)
+            hostingController.view.frame = CGRect(origin: CGPoint(), size: cardSize)
+            hostingController.view.backgroundColor = UIColor.clear
+            hostingController.view.setNeedsLayout()
+            hostingController.view.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 3.0
+            format.opaque = false
+            let renderer = UIGraphicsImageRenderer(size: cardSize, format: format)
+            renderedImage = renderer.image { context in
+                hostingController.view.layer.render(in: context.cgContext)
+            }
+        }
+        guard let image = renderedImage else {
+            return
+        }
+        self.presentShare(items: [image], presenter: presenter, cleanupURL: nil)
+    }
+
+    func presentShareURL(_ url: URL) {
+        guard let presenter else {
+            return
+        }
+        self.presentShare(items: [url], presenter: presenter, cleanupURL: url)
+    }
+
+    private func presentShare(items: [Any], presenter: UIViewController, cleanupURL: URL?) {
+        let activityController = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let popover = activityController.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1.0, height: 1.0)
+            popover.permittedArrowDirections = []
+        }
+        activityController.completionWithItemsHandler = { _, _, _, _ in
+            if let cleanupURL {
+                try? FileManager.default.removeItem(at: cleanupURL)
+                let directory = cleanupURL.deletingPathExtension()
+                try? FileManager.default.removeItem(at: directory)
+            }
+        }
+        presenter.present(activityController, animated: true, completion: nil)
+    }
+}
+
+public func analyticsChatsListController(context: AccountContext) -> ViewController {
+    return AnalyticsChatsListViewController(context: context)
+}
+
+final class AnalyticsChatsListViewController: AnalyticsHostingViewController<AnalyticsChatsRootView> {
+    private let coordinator: AnalyticsFlowCoordinator
+
+    init(context: AccountContext) {
+        let coordinator = AnalyticsFlowCoordinator(context: context)
+        self.coordinator = coordinator
+        super.init(rootView: AnalyticsChatsRootView(context: context, onClose: {
+            coordinator.close()
+        }, onSelect: { peerId, title in
+            coordinator.openChat(peerId: peerId, title: title)
+        }, onExport: {
+            coordinator.openExport(peerId: nil, title: nil)
+        }))
+        coordinator.viewController = self
+        coordinator.presenter = self.host
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+final class ChatAnalyticsDetailViewController: AnalyticsHostingViewController<ChatAnalyticsRootView> {
+    private let coordinator: AnalyticsFlowCoordinator
+
+    init(context: AccountContext, peerId: PeerId, peerTitle: String, coordinator: AnalyticsFlowCoordinator) {
+        self.coordinator = coordinator
+        super.init(rootView: ChatAnalyticsRootView(context: context, peerId: peerId, peerTitle: peerTitle, onClose: {
+            coordinator.close()
+        }, onShare: { stats in
+            coordinator.shareCard(stats: stats, peerTitle: peerTitle)
+        }, onExport: {
+            coordinator.openExport(peerId: peerId, title: peerTitle)
+        }))
+        coordinator.presenter = self.host
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+final class AnalyticsExportViewController: AnalyticsHostingViewController<AnalyticsExportRootView> {
+    private let coordinator: AnalyticsFlowCoordinator
+    private let model: AnalyticsExportViewModel
+
+    init(context: AccountContext, presetPeerId: Int64?, presetTitle: String?, coordinator: AnalyticsFlowCoordinator) {
+        let model = AnalyticsExportViewModel(presetPeerId: presetPeerId, presetTitle: presetTitle)
+        self.coordinator = coordinator
+        self.model = model
+        super.init(rootView: AnalyticsExportRootView(context: context, model: model, onClose: {
+            coordinator.close()
+        }))
+        coordinator.presenter = self.host
+        model.onFinished = { url in
+            coordinator.presentShareURL(url)
+        }
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
