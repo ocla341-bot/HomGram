@@ -74,7 +74,8 @@ extension ChatControllerImpl {
                     break
                 }
 
-                if updatedMessages.count == 1, let ephemeralMessage = updatedMessages.first, ephemeralMediaInfo(for: ephemeralMessage) != nil {
+                let ephemeralRawMessage = message._asMessage()
+                if ephemeralMediaInfo(for: ephemeralRawMessage) != nil {
                     if case let .list(itemList) = actions.content {
                         var itemList = itemList
                         itemList.insert(.action(ContextMenuActionItem(text: "Посмотреть без удаления", icon: { theme in
@@ -84,7 +85,7 @@ extension ChatControllerImpl {
                                 guard let self else {
                                     return
                                 }
-                                if let controller = safeMediaViewerController(context: self.context, message: ephemeralMessage) {
+                                if let controller = safeMediaViewerController(context: self.context, message: ephemeralRawMessage) {
                                     self.present(controller, in: .window(.root), with: nil)
                                 }
                             })

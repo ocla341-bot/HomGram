@@ -37,7 +37,9 @@ public struct EphemeralMediaInfo {
 /// Detects media that carries a self-destruct / view-once timer.
 public func ephemeralMediaInfo(for message: Message) -> EphemeralMediaInfo? {
     let timeout = message.minAutoremoveOrClearTimeout ?? 0
-    guard message.hasMediaViewTimer || timeout > 0 else {
+    let hasTimerAttribute = message.autoremoveAttribute != nil || message.autoclearAttribute != nil
+    let isSecretChat = message.id.peerId.namespace == Namespaces.Peer.SecretChat
+    guard message.hasMediaViewTimer || hasTimerAttribute || timeout > 0 || isSecretChat else {
         return nil
     }
     for media in message.media {

@@ -267,9 +267,9 @@ public struct AnalyticsShareCardView: View {
                         .foregroundColor(.white.opacity(0.6))
                 }
                 Spacer(minLength: 0)
-                Text("homgram · локальная аналитика")
-                    .font(.system(size: 9.0, weight: .medium))
-                    .foregroundColor(.white.opacity(0.4))
+                Text("Создано в HomGram")
+                    .font(.system(size: 10.0, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.5))
             }
             .padding(24.0)
         }
