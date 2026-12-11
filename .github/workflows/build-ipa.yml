@@ -75,6 +75,8 @@ jobs:
               sudo rm -rf "$candidate" || true
             fi
           done
+          # Some third-party build scripts (dav1d) hardcode /Applications/Xcode.app.
+          sudo ln -sfn "$XCODE_PATH" /Applications/Xcode.app
           sudo xcode-select -s "$XCODE_PATH"
           echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> "$GITHUB_ENV"
           xcodebuild -version
@@ -113,21 +115,6 @@ jobs:
       - name: Import fake codesigning certificates
         run: |
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-
-      - name: Compile-check AnalyticsUI module
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          python3 -u build-system/Make/Make.py \
-            --overrideXcodeVersion \
-            --overrideBazelVersion \
-            --bazelUserRoot=/private/var/tmp/_bazel_homgram \
-            build \
-            --configurationPath=build-system/telegram-analytics-configuration.json \
-            --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=release_arm64 \
-            --buildNumber=10000 \
-            --target=//submodules/AnalyticsUI:AnalyticsUI 2>&1 | tee analytics-check.log
 
       - name: Build HomGram (release_arm64, unsigned)
         run: |
