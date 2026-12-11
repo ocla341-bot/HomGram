@@ -202,7 +202,7 @@ public final class TelegramDesktopExportService {
                     wroteJSONMessage = true
                 }
                 processedMessages += 1
-                if processedMessages % 50 == 0 {
+                if processedMessages % 250 == 0 {
                     totalBytes = self.directorySize(root)
                     progress(AnalyticsExportProgress(chatTitle: chat.title, chatIndex: index, chatCount: totalChats, messagesProcessed: processedMessages, bytesWritten: totalBytes))
                 }
@@ -218,7 +218,7 @@ public final class TelegramDesktopExportService {
             if !pages.isEmpty {
                 var row = "<div class=\"chat_row\"><div><div class=\"name\">" + AnalyticsFormat.escapeHTML(chat.title) + "</div><div class=\"meta\">" + AnalyticsFormat.escapeHTML(chat.subtitle) + " &middot; " + String(messages.count) + " сообщений</div></div>"
                 if isSingleChat {
-                    row += "<div class=\"meta\">messages.html</div>"
+                    row += "<a class=\"meta\" href=\"messages.html\">Открыть</a>"
                 } else {
                     row += "<a class=\"meta\" href=\"chats/chat_\(chat.id)/" + pages[0] + "\">Открыть</a>"
                 }
@@ -237,7 +237,7 @@ public final class TelegramDesktopExportService {
             try handle.close()
         }
 
-        if self.options.formatHTML && !isSingleChat {
+        if self.options.formatHTML {
             try self.writeIndex(root: root, rows: indexRows, accountName: accountInfo?.name ?? "HomGram")
         }
 

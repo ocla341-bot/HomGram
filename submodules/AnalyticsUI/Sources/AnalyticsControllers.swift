@@ -157,6 +157,12 @@ final class AnalyticsChatsListViewController: AnalyticsHostingViewController<Ana
     required init(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        self.coordinator.viewController = self
+        self.coordinator.presenter = self.host
+    }
 }
 
 final class ChatAnalyticsDetailViewController: AnalyticsHostingViewController<ChatAnalyticsRootView> {
@@ -177,11 +183,18 @@ final class ChatAnalyticsDetailViewController: AnalyticsHostingViewController<Ch
     required init(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        self.coordinator.viewController = self
+        self.coordinator.presenter = self.host
+    }
 }
 
 final class AnalyticsExportViewController: AnalyticsHostingViewController<AnalyticsExportRootView> {
     private let coordinator: AnalyticsFlowCoordinator
     private let model: AnalyticsExportViewModel
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     init(context: AccountContext, presetPeerId: Int64?, presetTitle: String?, coordinator: AnalyticsFlowCoordinator) {
         let model = AnalyticsExportViewModel(presetPeerId: presetPeerId, presetTitle: presetTitle)
@@ -191,12 +204,47 @@ final class AnalyticsExportViewController: AnalyticsHostingViewController<Analyt
             coordinator.close()
         }))
         coordinator.presenter = self.host
-        model.onFinished = { url in
+        model.onStarted = { [weak self] in
+            self?.beginBackgroundExecution()
+        }
+        model.onStopped = { [weak self] in
+            self?.endBackgroundExecution()
+        }
+        model.onFinished = { [weak self] url in
+            self?.endBackgroundExecution()
             coordinator.presentShareURL(url)
         }
     }
 
+    deinit {
+        self.endBackgroundExecution()
+    }
+
+    private func beginBackgroundExecution() {
+        guard self.backgroundTask == .invalid else {
+            return
+        }
+        self.backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "HomGramAnalyticsExport", expirationHandler: { [weak self] in
+            self?.endBackgroundExecution()
+        })
+    }
+
+    private func endBackgroundExecution() {
+        guard self.backgroundTask != .invalid else {
+            return
+        }
+        let task = self.backgroundTask
+        self.backgroundTask = .invalid
+        UIApplication.shared.endBackgroundTask(task)
+    }
+
     required init(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        self.coordinator.viewController = self
+        self.coordinator.presenter = self.host
     }
 }

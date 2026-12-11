@@ -4,6 +4,7 @@ import UIKit
 import Postbox
 import TelegramCore
 import AccountContext
+import SwiftSignalKit
 
 final class ChatAnalyticsViewModel: ObservableObject {
     @Published var stats: AnalyticsChatStats?
@@ -36,6 +37,32 @@ final class ChatAnalyticsViewModel: ObservableObject {
         self.started = true
         self.peerTitle = title
         DispatchQueue.global(qos: .userInitiated).async {
+            let semaphore = DispatchSemaphore(value: 0)
+            let counterLock = NSLock()
+            var latestCount = 0
+            let deadline = Date().addingTimeInterval(20.0)
+            let preloadDisposable = AnalyticsData.preloadHistory(context: context, peerId: peerId, count: 2000, onUpdate: { [weak self] count, holeEarlier in
+                counterLock.lock()
+                if count > latestCount {
+                    latestCount = count
+                }
+                counterLock.unlock()
+                DispatchQueue.main.async {
+                    if let self, count > self.progressCount {
+                        self.progressCount = count
+                    }
+                }
+                if !holeEarlier {
+                    semaphore.signal()
+                }
+            })
+            while !self.isCancelled && Date() < deadline {
+                if semaphore.wait(timeout: .now() + 0.5) == .success {
+                    break
+                }
+            }
+            preloadDisposable.dispose()
+
             let messages = AnalyticsData.loadMessages(context: context, peerId: peerId, limit: 200000, shouldCancel: { [weak self] in
                 return self?.isCancelled ?? true
             }, progress: { [weak self] count in

@@ -42,6 +42,8 @@ final class AnalyticsExportViewModel: ObservableObject {
 
     var onFinished: ((URL) -> Void)?
     var onCancelled: (() -> Void)?
+    var onStarted: (() -> Void)?
+    var onStopped: (() -> Void)?
 
     private var service: TelegramDesktopExportService?
     private var started = false
@@ -104,6 +106,7 @@ final class AnalyticsExportViewModel: ObservableObject {
 
         let service = TelegramDesktopExportService(context: context, options: options)
         self.service = service
+        self.onStarted?()
         service.start(progress: { [weak self] value in
             DispatchQueue.main.async {
                 self?.progress = value
@@ -113,6 +116,7 @@ final class AnalyticsExportViewModel: ObservableObject {
                 return
             }
             self.isRunning = false
+            self.onStopped?()
             switch result {
             case let .success(url):
                 self.finishedURL = url

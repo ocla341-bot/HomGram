@@ -53,7 +53,8 @@ jobs:
       - name: Select Xcode and free old Xcodes
         run: |
           set -x
-          XCODE_PATH=$(/usr/bin/python3 -c 'import glob,re;c=glob.glob("/Applications/Xcode*.app");c.sort(key=lambda p:[int(x) for x in re.findall(r"Xcode_?(\d+(?:\.\d+)*)",p)[0].split(".")]);print(c[-1] if c else "")')
+          ls -d /Applications/Xcode*.app || true
+          XCODE_PATH=$(/usr/bin/python3 -c 'import glob,re;c=glob.glob("/Applications/Xcode*.app");c.sort(key=lambda p:tuple(int(x) for x in (re.findall(r"Xcode_?(\d+(?:\.\d+)*)",p) or ["0"])[0].split(".")));print(c[-1] if c else "")')
           if [ -z "$XCODE_PATH" ]; then
             echo "No Xcode found"
             exit 1

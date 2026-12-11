@@ -253,13 +253,36 @@ public enum AnalyticsData {
         AnalyticsData.loadMessages(context: context, peerId: peerId, limit: limit, shouldCancel: shouldCancel, progress: progress)
     }
 
+    /// Opens a tracked Postbox history view. This is what makes TelegramCore's
+    /// `ManagedMessageHistoryHoles` fetch the missing older messages from the
+    /// server in the background: as soon as the view reports a hole, the core
+    /// fills it in batches.
+    public static func preloadHistory(context: AccountContext, peerId: PeerId, count: Int, onUpdate: @escaping (Int, Bool) -> Void) -> Disposable {
+        let key = PostboxViewKey.HistoryView(
+            peerId: peerId,
+            threadId: nil,
+            clipHoles: false,
+            trackHoles: true,
+            anchor: .upperBound,
+            appendMessagesFromTheSameGroup: false,
+            namespaces: .just(Set([Namespaces.Message.Cloud])),
+            count: count
+        )
+        return context.account.postbox.combinedView(keys: [.historyView(key)]).startStandalone(next: { combined in
+            guard let view = combined.views[.historyView(key)] as? MessageHistoryView else {
+                return
+            }
+            onUpdate(view.entries.count, view.holeEarlier)
+        })
+    }
+
     public static func loadMessages(context: AccountContext, peerId: PeerId, limit: Int = 200000, shouldCancel: (() -> Bool)? = nil, progress: ((Int) -> Void)? = nil) -> [AnalyticsMessage] {
         let accountPeerId = context.account.peerId
         let namespace = Namespaces.Message.Cloud
         var from = MessageIndex.upperBound(peerId: peerId, namespace: namespace)
         let to = MessageIndex.lowerBound(peerId: peerId, namespace: namespace)
         var result: [AnalyticsMessage] = []
-        var batchSize = 100
+        let batchSize = 100
         while result.count < limit {
             if let shouldCancel, shouldCancel() {
                 break
