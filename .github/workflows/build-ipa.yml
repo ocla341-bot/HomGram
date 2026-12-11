@@ -42,7 +42,8 @@ jobs:
           git submodule update --init --recursive --depth 1 || git submodule update --init --recursive
           git submodule status | head -n 20
 
-      - name: Free disk space
+      - name: Free disk space (GitHub-hosted only)
+        if: runner.environment == 'github-hosted'
         run: |
           set -x
           df -h /
@@ -54,7 +55,8 @@ jobs:
           rm -rf "$HOME/Library/Caches/org.swift.swiftpm" || true
           df -h /
 
-      - name: Select Xcode and free old Xcodes
+      - name: Select Xcode and free old Xcodes (GitHub-hosted only)
+        if: runner.environment == 'github-hosted'
         run: |
           set -x
           ls -d /Applications/Xcode*.app || true
@@ -81,7 +83,16 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           df -h /
 
-      - name: Prepare Metal toolchain (Xcode 26+)
+      - name: Use installed Xcode (self-hosted only)
+        if: runner.environment == 'self-hosted'
+        run: |
+          set -x
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Prepare Metal toolchain (Xcode 26+, GitHub-hosted only)
+        if: runner.environment == 'github-hosted'
         run: |
           set -x
           xcrun metal --version || true
