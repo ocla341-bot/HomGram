@@ -86,8 +86,6 @@ func infoItems(
     switch homGramPeer {
     case .channel:
         homGramIdText = "-100\(homGramRawId)"
-    case .group:
-        homGramIdText = "-\(homGramRawId)"
     default:
         homGramIdText = "\(homGramRawId)"
     }
