@@ -78,9 +78,12 @@ func infoItems(
         items[section] = []
     }
     
-    let homGramRawId = data.peer.id.id._internalGetInt64Value()
+    guard let homGramPeer = data.peer else {
+        return []
+    }
+    let homGramRawId = homGramPeer.id.id._internalGetInt64Value()
     let homGramIdText: String
-    switch data.peer {
+    switch homGramPeer {
     case .channel:
         homGramIdText = "-100\(homGramRawId)"
     case .group:
