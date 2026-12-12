@@ -78,6 +78,23 @@ func infoItems(
         items[section] = []
     }
     
+    let homGramRawId = data.peer.id.id._internalGetInt64Value()
+    let homGramIdText: String
+    switch data.peer {
+    case .channel:
+        homGramIdText = "-100\(homGramRawId)"
+    case .group:
+        homGramIdText = "-\(homGramRawId)"
+    default:
+        homGramIdText = "\(homGramRawId)"
+    }
+    let homGramDcText = "\(homGramIdText) (DC\(context.account.network.datacenterId))"
+    items[.peerInfo]!.append(PeerInfoScreenLabeledValueItem(id: 3004, label: "ID", text: homGramDcText, textColor: .accent, action: { _, _ in
+        UIPasteboard.general.string = homGramDcText
+    }, requestLayout: { animated in
+        interaction.requestLayout(animated)
+    }))
+    
     let bioContextAction: (ASDisplayNode, ContextGesture?, CGPoint?) -> Void = { node, gesture, _ in
         interaction.openBioContextMenu(node, gesture)
     }
@@ -230,21 +247,8 @@ func infoItems(
             )
         }
         
-        let homGramUserId = user.id.id._internalGetInt64Value()
-        items[currentPeerInfoSection]!.append(
-            PeerInfoScreenLabeledValueItem(
-                id: 3002,
-                label: "ID",
-                text: "\(homGramUserId)",
-                textColor: .accent,
-                action: { _, _ in
-                    UIPasteboard.general.string = "\(homGramUserId)"
-                },
-                requestLayout: { animated in
-                    interaction.requestLayout(animated)
-                }
-            )
-        )
+
+
         
         if let cachedData = data.cachedData as? CachedUserData {
             if let birthday = cachedData.birthday {
@@ -670,21 +674,7 @@ func infoItems(
         let ItemPeerPersonalChannel = 11
         let ItemCommunity = 12
         
-        let homGramChannelId = channel.id.id._internalGetInt64Value()
-        items[currentPeerInfoSection]!.append(
-            PeerInfoScreenLabeledValueItem(
-                id: 3003,
-                label: "ID",
-                text: "-100\(homGramChannelId)",
-                textColor: .accent,
-                action: { _, _ in
-                    UIPasteboard.general.string = "-100\(homGramChannelId)"
-                },
-                requestLayout: { animated in
-                    interaction.requestLayout(animated)
-                }
-            )
-        )
+
         
         if let _ = data.threadData {
             let mainUsername: String
