@@ -72,7 +72,7 @@ struct AnalyticsChatRow: View {
                     .fill(AnalyticsPalette.cardGradient)
                     .overlay(
                         RoundedRectangle(cornerRadius: 16.0)
-                            .stroke(Color.white.opacity(0.04), lineWidth: 1.0)
+                            .stroke(AnalyticsPalette.separator.opacity(0.6), lineWidth: 0.5)
                     )
             )
         }
@@ -156,46 +156,13 @@ public struct AnalyticsChatsRootView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .onAppear {
             self.model.load(context: self.context)
         }
     }
 
     private var header: some View {
-        HStack(spacing: 12.0) {
-            Button(action: self.onClose) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18.0, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(width: 34.0, height: 34.0)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
-            }
-            VStack(alignment: .leading, spacing: 1.0) {
-                Text("Аналитика")
-                    .font(.system(size: 22.0, weight: .bold))
-                    .foregroundColor(.white)
-                Text("Локальная статистика · \(self.model.items.count) чатов")
-                    .font(.system(size: 12.0))
-                    .foregroundColor(AnalyticsPalette.textSecondary)
-            }
-            Spacer()
-            Button(action: self.onExport) {
-                HStack(spacing: 4.0) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 13.0, weight: .semibold))
-                    Text("Экспорт")
-                        .font(.system(size: 13.0, weight: .semibold))
-                }
-                .foregroundColor(.white)
-                .padding(.horizontal, 12.0)
-                .padding(.vertical, 8.0)
-                .background(Capsule().fill(AnalyticsPalette.accentGradient))
-            }
-        }
-        .padding(.horizontal, 16.0)
-        .padding(.top, 10.0)
-        .padding(.bottom, 8.0)
+        AnalyticsNavigationBar(title: "Аналитика", onBack: self.onClose, rightIcon: "square.and.arrow.up", onRight: self.onExport)
     }
 
     private var searchField: some View {
@@ -205,7 +172,7 @@ public struct AnalyticsChatsRootView: View {
                 .foregroundColor(AnalyticsPalette.textSecondary)
             TextField("Поиск по имени или @username", text: self.$query)
                 .font(.system(size: 14.0))
-                .foregroundColor(.white)
+                .foregroundColor(AnalyticsPalette.textPrimary)
                 .autocapitalization(.none)
                 .disableAutocorrection(true)
             if !self.query.isEmpty {
@@ -220,7 +187,7 @@ public struct AnalyticsChatsRootView: View {
         }
         .padding(.horizontal, 12.0)
         .padding(.vertical, 9.0)
-        .background(RoundedRectangle(cornerRadius: 12.0).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 10.0).fill(AnalyticsPalette.searchFill))
         .padding(.horizontal, 16.0)
         .padding(.bottom, 6.0)
     }

@@ -93,7 +93,7 @@ extension View {
                     .fill(AnalyticsPalette.cardGradient)
                     .overlay(
                         RoundedRectangle(cornerRadius: 20.0)
-                            .stroke(Color.white.opacity(0.05), lineWidth: 1.0)
+                            .stroke(AnalyticsPalette.separator.opacity(0.6), lineWidth: 0.5)
                     )
             )
     }
@@ -135,7 +135,7 @@ struct AnalyticsComparisonRow: View {
             HStack {
                 Text(self.title)
                     .font(.system(size: 13.0, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(AnalyticsPalette.textPrimary)
                 Spacer()
                 Text(self.value)
                     .font(.system(size: 13.0, weight: .semibold))
@@ -143,7 +143,7 @@ struct AnalyticsComparisonRow: View {
             }
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(AnalyticsPalette.separator.opacity(0.4))
                     Capsule().fill(self.color).frame(width: max(3.0, geometry.size.width * CGFloat(min(1.0, max(0.0, self.fraction)))))
                 }
             }
@@ -199,7 +199,7 @@ struct AnalyticsTopItemsCard: View {
                             .frame(width: 16.0)
                         Text(item.value)
                             .font(.system(size: 15.0, weight: .medium))
-                            .foregroundColor(.white)
+                            .foregroundColor(AnalyticsPalette.textPrimary)
                             .lineLimit(1)
                         Spacer()
                         Text(String(item.count))
@@ -356,7 +356,6 @@ public struct ChatAnalyticsRootView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .onAppear {
             self.model.load(context: self.context, peerId: self.peerId, title: self.peerTitle)
         }
@@ -366,39 +365,20 @@ public struct ChatAnalyticsRootView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12.0) {
-            Button(action: self.onClose) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18.0, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(width: 34.0, height: 34.0)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
-            }
-            VStack(alignment: .leading, spacing: 1.0) {
-                Text(self.peerTitle)
-                    .font(.system(size: 18.0, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                Text("Детальная аналитика чата")
-                    .font(.system(size: 11.0))
-                    .foregroundColor(AnalyticsPalette.textSecondary)
-            }
-            Spacer()
-            if let stats = self.model.stats, stats.totalMessages > 0, !self.model.isLoading {
-                Button(action: {
+        let stats = self.model.stats
+        let canShare = stats != nil && stats!.totalMessages > 0 && !self.model.isLoading
+        if canShare, let stats {
+            return AnyView(AnalyticsNavigationBar(
+                title: self.peerTitle,
+                onBack: self.onClose,
+                rightIcon: "square.and.arrow.up",
+                onRight: {
                     self.onShare(stats)
-                }) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 15.0, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 34.0, height: 34.0)
-                        .background(Circle().fill(AnalyticsPalette.accentGradient))
                 }
-            }
+            ))
+        } else {
+            return AnyView(AnalyticsNavigationBar(title: self.peerTitle, onBack: self.onClose))
         }
-        .padding(.horizontal, 16.0)
-        .padding(.top, 10.0)
-        .padding(.bottom, 8.0)
     }
 
     private var loadingView: some View {
@@ -470,10 +450,10 @@ public struct ChatAnalyticsRootView: View {
                             Text("Экспорт чата")
                         }
                         .font(.system(size: 15.0, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AnalyticsPalette.textPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13.0)
-                        .background(RoundedRectangle(cornerRadius: 14.0).fill(Color.white.opacity(0.08)))
+                        .background(RoundedRectangle(cornerRadius: 14.0).fill(AnalyticsPalette.searchFill))
                     }
                 }
                 .padding(.top, 4.0)
@@ -542,21 +522,21 @@ public struct ChatAnalyticsRootView: View {
         VStack(alignment: .leading, spacing: 4.0) {
             Text(value)
                 .font(.system(size: 22.0, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(AnalyticsPalette.textPrimary)
             Text(title)
                 .font(.system(size: 11.0))
                 .foregroundColor(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12.0)
-        .background(RoundedRectangle(cornerRadius: 14.0).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 14.0).fill(AnalyticsPalette.searchFill))
     }
 
     private func contributionCard(stats: AnalyticsChatStats) -> some View {
         VStack(alignment: .leading, spacing: 12.0) {
             AnalyticsCardHeader(title: "Объём вклада", subtitle: "Слова и средняя длина сообщения")
             self.contributionRow(title: "Вы", words: stats.me.wordCount, characters: stats.me.characterCount, average: stats.me.averageMessageLength, color: AnalyticsPalette.accent)
-            Divider().background(Color.white.opacity(0.08))
+            Divider().background(AnalyticsPalette.separator.opacity(0.6))
             self.contributionRow(title: "Собеседник", words: stats.peer.wordCount, characters: stats.peer.characterCount, average: stats.peer.averageMessageLength, color: AnalyticsPalette.warm)
         }
         .analyticsCard()
@@ -567,7 +547,7 @@ public struct ChatAnalyticsRootView: View {
             HStack {
                 Text(title)
                     .font(.system(size: 14.0, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AnalyticsPalette.textPrimary)
                 Spacer()
                 Text("\(AnalyticsUIFormat.number(words)) слов")
                     .font(.system(size: 13.0, weight: .semibold))
@@ -603,7 +583,7 @@ public struct ChatAnalyticsRootView: View {
                 VStack(alignment: .leading, spacing: 2.0) {
                     Text(AnalyticsUIFormat.date(stats.firstMessageDate))
                         .font(.system(size: 15.0, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AnalyticsPalette.textPrimary)
                     Text("Первое сообщение")
                         .font(.system(size: 11.0))
                         .foregroundColor(AnalyticsPalette.textSecondary)
@@ -612,7 +592,7 @@ public struct ChatAnalyticsRootView: View {
                 VStack(alignment: .trailing, spacing: 2.0) {
                     Text(AnalyticsUIFormat.dayMonth(stats.topDayDate))
                         .font(.system(size: 15.0, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AnalyticsPalette.textPrimary)
                     Text("\(stats.topDayCount) сообщений · рекорд дня")
                         .font(.system(size: 11.0))
                         .foregroundColor(AnalyticsPalette.textSecondary)

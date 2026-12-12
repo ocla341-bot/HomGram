@@ -21,12 +21,12 @@ class AnalyticsHostingViewController<Content: View>: ViewController {
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        return .lightContent
+        return .default
     }
 
     override func loadDisplayNode() {
         let node = ASDisplayNode()
-        node.backgroundColor = UIColor(red: 0.043, green: 0.063, blue: 0.106, alpha: 1.0)
+        node.backgroundColor = UIColor.systemGroupedBackground
         node.clipsToBounds = true
         self.displayNode = node
         self.displayNodeDidLoad()
@@ -35,15 +35,34 @@ class AnalyticsHostingViewController<Content: View>: ViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         self.addChild(self.host)
+        self.host.view.frame = self.displayNode.view.bounds
+        self.host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         self.displayNode.view.addSubview(self.host.view)
         self.host.didMove(toParent: self)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let bounds = self.displayNode.view.bounds.isEmpty ? self.view.bounds : self.displayNode.view.bounds
+        if !bounds.isEmpty && self.host.view.frame.size != bounds.size {
+            self.host.view.frame = bounds
+        }
     }
 
     override func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
         self.host.view.frame = CGRect(origin: CGPoint(), size: layout.size)
-        let safeInsets = layout.safeInsets
-        self.host.additionalSafeAreaInsets = UIEdgeInsets(top: safeInsets.top, left: safeInsets.left, bottom: safeInsets.bottom, right: safeInsets.right)
+        var safeInsets = layout.safeInsets
+        if safeInsets.top <= 0.0, let window = self.view.window {
+            safeInsets.top = window.safeAreaInsets.top
+        }
+        if safeInsets.bottom <= 0.0, let window = self.view.window {
+            safeInsets.bottom = window.safeAreaInsets.bottom
+        }
+        self.host.additionalSafeAreaInsets = safeInsets
+        self.host.view.insetsLayoutMarginsFromSafeArea = true
+        self.host.view.setNeedsLayout()
+        self.host.view.layoutIfNeeded()
     }
 }
 
@@ -76,28 +95,39 @@ final class AnalyticsFlowCoordinator {
     }
 
     func shareCard(stats: AnalyticsChatStats, peerTitle: String) {
-        guard let presenter else {
-            return
+        MainActor.assumeIsolated {
+            guard let presenter = self.presenter else {
+                return
+            }
+            let card = AnalyticsShareCardView(peerTitle: peerTitle, stats: stats)
+            let cardSize = CGSize(width: 360.0, height: 450.0)
+            if #available(iOS 16.0, *) {
+                let renderer = ImageRenderer(content: card)
+                renderer.scale = 3.0
+                renderer.proposedSize = ProposedViewSize(width: cardSize.width, height: cardSize.height)
+                if let image = renderer.uiImage {
+                    self.presentShare(items: [image], presenter: presenter, cleanupURL: nil)
+                    return
+                }
+            }
+            let hostingController = UIHostingController(rootView: card)
+            hostingController.view.frame = CGRect(origin: CGPoint(), size: cardSize)
+            hostingController.view.backgroundColor = UIColor.clear
+            let window = UIWindow(frame: CGRect(origin: CGPoint(), size: cardSize))
+            window.rootViewController = hostingController
+            window.isHidden = false
+            hostingController.view.setNeedsLayout()
+            hostingController.view.layoutIfNeeded()
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 3.0
+            format.opaque = false
+            let renderer = UIGraphicsImageRenderer(size: cardSize, format: format)
+            let image = renderer.image { context in
+                hostingController.view.layer.render(in: context.cgContext)
+            }
+            window.isHidden = true
+            self.presentShare(items: [image], presenter: presenter, cleanupURL: nil)
         }
-        let card = AnalyticsShareCardView(peerTitle: peerTitle, stats: stats)
-        let cardSize = CGSize(width: 360.0, height: 450.0)
-        var renderedImage: UIImage?
-        let hostingController = UIHostingController(rootView: card)
-        hostingController.view.frame = CGRect(origin: CGPoint(), size: cardSize)
-        hostingController.view.backgroundColor = UIColor.clear
-        hostingController.view.setNeedsLayout()
-        hostingController.view.layoutIfNeeded()
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 3.0
-        format.opaque = false
-        let renderer = UIGraphicsImageRenderer(size: cardSize, format: format)
-        renderedImage = renderer.image { context in
-            hostingController.view.layer.render(in: context.cgContext)
-        }
-        guard let image = renderedImage else {
-            return
-        }
-        self.presentShare(items: [image], presenter: presenter, cleanupURL: nil)
     }
 
     func presentShareURL(_ url: URL) {

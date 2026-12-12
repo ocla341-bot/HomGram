@@ -7,16 +7,25 @@ import TelegramCore
 import SwiftSignalKit
 
 public enum AnalyticsPalette {
-    public static let backgroundTop = Color(red: 0.043, green: 0.063, blue: 0.106)
-    public static let backgroundBottom = Color(red: 0.075, green: 0.11, blue: 0.18)
-    public static let cardTop = Color(red: 0.12, green: 0.16, blue: 0.25)
-    public static let cardBottom = Color(red: 0.09, green: 0.12, blue: 0.19)
-    public static let accent = Color(red: 0.35, green: 0.62, blue: 1.0)
-    public static let accentSecondary = Color(red: 0.62, green: 0.4, blue: 0.98)
-    public static let positive = Color(red: 0.31, green: 0.85, blue: 0.68)
-    public static let warm = Color(red: 1.0, green: 0.62, blue: 0.35)
-    public static let textPrimary = Color.white
-    public static let textSecondary = Color(red: 0.62, green: 0.69, blue: 0.79)
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        return Color(uiColor: UIColor { traits in
+            return traits.userInterfaceStyle == .dark ? dark : light
+        })
+    }
+
+    public static let backgroundTop = adaptive(light: .systemGroupedBackground, dark: .systemGroupedBackground)
+    public static let backgroundBottom = adaptive(light: .systemGroupedBackground, dark: .systemGroupedBackground)
+    public static let cardTop = adaptive(light: .secondarySystemGroupedBackground, dark: .secondarySystemGroupedBackground)
+    public static let cardBottom = adaptive(light: .secondarySystemGroupedBackground, dark: .secondarySystemGroupedBackground)
+    public static let accent = Color(uiColor: .systemBlue)
+    public static let accentSecondary = Color(red: 0.36, green: 0.65, blue: 0.98)
+    public static let positive = Color(uiColor: .systemGreen)
+    public static let warm = Color(uiColor: .systemOrange)
+    public static let textPrimary = Color(uiColor: .label)
+    public static let textSecondary = Color(uiColor: .secondaryLabel)
+    public static let separator = Color(uiColor: .separator)
+    public static let searchFill = Color(uiColor: .tertiarySystemFill)
+    public static let navBackground = Color(uiColor: .secondarySystemBackground)
 
     public static let cardGradient = LinearGradient(colors: [cardTop, cardBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     public static let accentGradient = LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -116,6 +125,51 @@ public struct AnalyticsGradientBackground: View {
 
     public var body: some View {
         AnalyticsPalette.backgroundGradient.edgesIgnoringSafeArea(.all)
+    }
+}
+
+struct AnalyticsNavigationBar: View {
+    let title: String
+    let onBack: () -> Void
+    var rightIcon: String? = nil
+    var onRight: (() -> Void)? = nil
+
+    var body: some View {
+        ZStack {
+            Text(self.title)
+                .font(.system(size: 17.0, weight: .semibold))
+                .foregroundColor(AnalyticsPalette.textPrimary)
+                .lineLimit(1)
+                .padding(.horizontal, 64.0)
+            HStack(spacing: 0.0) {
+                Button(action: self.onBack) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18.0, weight: .semibold))
+                        .foregroundColor(AnalyticsPalette.accent)
+                        .frame(width: 44.0, height: 44.0)
+                        .contentShape(Rectangle())
+                }
+                Spacer(minLength: 0.0)
+                if let rightIcon, let onRight {
+                    Button(action: onRight) {
+                        Image(systemName: rightIcon)
+                            .font(.system(size: 18.0, weight: .regular))
+                            .foregroundColor(AnalyticsPalette.accent)
+                            .frame(width: 44.0, height: 44.0)
+                            .contentShape(Rectangle())
+                    }
+                }
+            }
+            .padding(.horizontal, 4.0)
+        }
+        .frame(height: 44.0)
+        .background(AnalyticsPalette.navBackground)
+        .overlay(
+            Rectangle()
+                .fill(AnalyticsPalette.separator)
+                .frame(height: 0.5),
+            alignment: .bottom
+        )
     }
 }
 

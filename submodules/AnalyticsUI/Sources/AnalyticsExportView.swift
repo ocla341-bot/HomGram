@@ -162,7 +162,7 @@ struct AnalyticsToggleRow: View {
             VStack(alignment: .leading, spacing: 1.0) {
                 Text(self.title)
                     .font(.system(size: 14.0, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(AnalyticsPalette.textPrimary)
                 if let subtitle {
                     Text(subtitle)
                         .font(.system(size: 11.0))
@@ -242,25 +242,25 @@ struct AnalyticsChatSelectionSheet: View {
                                 .foregroundColor(self.selected.contains(chat.id) ? AnalyticsPalette.accent : AnalyticsPalette.textSecondary)
                             VStack(alignment: .leading, spacing: 1.0) {
                                 Text(chat.title)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(AnalyticsPalette.textPrimary)
                                 Text(chat.subtitle)
                                     .font(.system(size: 11.0))
                                     .foregroundColor(AnalyticsPalette.textSecondary)
                             }
                         }
                     }
-                    .listRowBackground(Color(red: 0.09, green: 0.12, blue: 0.19))
+                    .listRowBackground(AnalyticsPalette.cardTop)
                 }
             }
             .listStyle(PlainListStyle())
-            .background(Color(red: 0.043, green: 0.063, blue: 0.106))
+            .background(AnalyticsPalette.backgroundTop)
             .searchable(text: self.$query)
             .navigationBarTitle("Выбор чатов", displayMode: .inline)
             .navigationBarItems(trailing: Button("Готово") {
                 self.isPresented = false
             })
         }
-        .preferredColorScheme(.dark)
+
     }
 
     private var filteredChats: [AnalyticsChatRef] {
@@ -339,34 +339,14 @@ struct AnalyticsExportRootView: View {
                 AnalyticsChatSelectionSheet(isPresented: self.$showChatPicker, selected: self.$model.selectedPeerIds, chats: self.model.chats, isLoading: self.model.isLoadingChats)
             })
         }
-        .preferredColorScheme(.dark)
+
         .onAppear {
             self.model.load(context: self.context)
         }
     }
 
     private var header: some View {
-        HStack(spacing: 12.0) {
-            Button(action: self.onClose) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18.0, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(width: 34.0, height: 34.0)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
-            }
-            VStack(alignment: .leading, spacing: 1.0) {
-                Text("Экспорт данных")
-                    .font(.system(size: 20.0, weight: .bold))
-                    .foregroundColor(.white)
-                Text("Формат Telegram Desktop · HTML + JSON")
-                    .font(.system(size: 11.0))
-                    .foregroundColor(AnalyticsPalette.textSecondary)
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 16.0)
-        .padding(.top, 10.0)
-        .padding(.bottom, 6.0)
+        AnalyticsNavigationBar(title: "Экспорт данных", onBack: self.onClose)
     }
 
     private var presetCard: some View {
@@ -375,7 +355,7 @@ struct AnalyticsExportRootView: View {
                 VStack(alignment: .leading, spacing: 2.0) {
                     Text(self.model.presetTitle ?? "Выбранный чат")
                         .font(.system(size: 15.0, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(AnalyticsPalette.textPrimary)
                     Text("Экспорт только этой переписки, как «Export chat history» в Telegram Desktop")
                         .font(.system(size: 11.0))
                         .foregroundColor(AnalyticsPalette.textSecondary)
@@ -422,7 +402,7 @@ struct AnalyticsExportRootView: View {
                 HStack {
                     Text("Лимит размера файла")
                         .font(.system(size: 13.0, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(AnalyticsPalette.textPrimary)
                     Spacer()
                     Text(String(format: "%.0f МБ", self.model.maxFileSizeMB))
                         .font(.system(size: 13.0, weight: .semibold))
@@ -443,7 +423,7 @@ struct AnalyticsExportRootView: View {
             Toggle(isOn: self.$model.allTime) {
                 Text("За всё время")
                     .font(.system(size: 14.0, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(AnalyticsPalette.textPrimary)
             }
             .toggleStyle(SwitchToggleStyle(tint: AnalyticsPalette.accent))
             if !self.model.allTime {
@@ -469,7 +449,7 @@ struct AnalyticsExportRootView: View {
             HStack {
                 Text(self.model.progress?.chatTitle ?? "Подготовка…")
                     .font(.system(size: 14.0, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AnalyticsPalette.textPrimary)
                     .lineLimit(1)
                 Spacer()
                 Text("\(self.model.progress?.messagesProcessed ?? 0) сообщений")

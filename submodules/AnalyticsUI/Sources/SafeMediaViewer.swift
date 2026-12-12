@@ -731,6 +731,17 @@ final class SafeMediaViewerController: AnalyticsHostingViewController<SafeMediaV
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if self.host.view.frame.isEmpty {
+            self.host.view.frame = self.view.bounds
+        }
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        return .lightContent
+    }
+
     private func shareVoice(_ url: URL) {
         let activityController = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         if let popover = activityController.popoverPresentationController {
