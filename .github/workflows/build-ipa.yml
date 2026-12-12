@@ -161,19 +161,30 @@ jobs:
           if [ ! -f "$IPA" ]; then
             IPA="$(find bazel-out -type f -name 'Telegram.ipa' -path '*applebin_ios-ios_arm64*' | head -n 1)"
           fi
+          rm -rf ipa-work
+          mkdir -p ipa-work
           if [ -n "$IPA" ] && [ -f "$IPA" ]; then
-            cp "$IPA" HomGram-unsigned.ipa
+            unzip -q "$IPA" -d ipa-work
           else
             APP="$(find bazel-out -type d -name 'Telegram.app' -path '*applebin_ios*' | head -n 1)"
             if [ -z "$APP" ]; then
               echo "Telegram.app not found"
               exit 1
             fi
-            rm -rf Payload
-            mkdir -p Payload
-            cp -R "$APP" Payload/
-            zip -qry HomGram-unsigned.ipa Payload
+            mkdir -p ipa-work/Payload
+            cp -R "$APP" ipa-work/Payload/
           fi
+          APP="$(find ipa-work/Payload -maxdepth 1 -type d -name '*.app' | head -n 1)"
+          if [ -z "$APP" ]; then
+            echo "Payload/*.app not found"
+            exit 1
+          fi
+          rm -rf "$APP/PlugIns" "$APP/Watch" "$APP/_CodeSignature"
+          find "$APP" -type d -name '_CodeSignature' -prune -exec rm -rf {} +
+          find "$APP" -name 'embedded.mobileprovision' -delete
+          python3 -c "import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,'rb')); d['CFBundleIdentifier']='com.homgram.ios.client'; d['CFBundleDisplayName']='HomGram'; d['CFBundleName']='HomGram'; d.pop('UISupportedDevices',None); plistlib.dump(d,open(p,'wb'))" "$APP/Info.plist"
+          rm -f HomGram-unsigned.ipa
+          (cd ipa-work && zip -qry ../HomGram-unsigned.ipa Payload)
           ls -lh HomGram-unsigned.ipa
           unzip -l HomGram-unsigned.ipa | head -n 20
 
