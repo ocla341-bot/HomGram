@@ -188,7 +188,7 @@ final class MessageEditHistoryBox {
 }
 
 final class MessageEditHistoryViewController: AnalyticsHostingViewController<MessageEditHistoryView> {
-    private let box = MessageEditHistoryBox()
+    private let box: MessageEditHistoryBox
 
     init(versions: [HomGramEditVersion]) {
         let box = MessageEditHistoryBox()
