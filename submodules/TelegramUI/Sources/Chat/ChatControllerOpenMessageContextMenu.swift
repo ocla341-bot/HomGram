@@ -75,23 +75,27 @@ extension ChatControllerImpl {
                 }
 
                 let ephemeralRawMessage = message._asMessage()
-                if ephemeralMediaInfo(for: ephemeralRawMessage) != nil {
-                    if case let .list(itemList) = actions.content {
-                        var itemList = itemList
-                        itemList.insert(.action(ContextMenuActionItem(text: "Посмотреть без удаления", icon: { theme in
-                            return generateTintedImage(image: UIImage(systemName: "eye.fill"), color: theme.contextMenu.primaryColor)
-                        }, action: { [weak self] c, _ in
-                            c?.dismiss(completion: {
-                                guard let self else {
-                                    return
-                                }
-                                if let controller = safeMediaViewerController(context: self.context, message: ephemeralRawMessage) {
-                                    self.present(controller, in: .window(.root), with: nil)
-                                }
+                if case let .list(itemList) = actions.content {
+                    var itemList = itemList
+                    itemList.insert(.action(ContextMenuActionItem(text: "Сохранить в Избранное", icon: { theme in
+                        return generateTintedImage(image: UIImage(systemName: "bookmark.fill"), color: theme.contextMenu.primaryColor)
+                    }, action: { [weak self] c, _ in
+                        c?.dismiss(completion: {
+                            guard let self else {
+                                return
+                            }
+                            let enqueued: EnqueueMessage
+                            if let media = ephemeralRawMessage.media.first {
+                                let reference = AnyMediaReference.standalone(media: media)
+                                enqueued = .message(text: ephemeralRawMessage.text, attributes: [], inlineStickers: [:], mediaReference: reference, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])
+                            } else {
+                                enqueued = .message(text: ephemeralRawMessage.text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])
+                            }
+                            let _ = enqueueMessages(account: self.context.account, peerId: self.context.account.peerId, messages: [enqueued]).startStandalone(next: { _ in
                             })
-                        })), at: 0)
-                        actions.content = .list(itemList)
-                    }
+                        })
+                    })), at: 0)
+                    actions.content = .list(itemList)
                 }
                 
                 if allowedReactions != nil, case let .customChatContents(customChatContents) = self.presentationInterfaceState.subject {
