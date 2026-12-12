@@ -265,7 +265,7 @@ private struct HomGramCard<Content: View>: View {
             self.content
         }
         .padding(14.0)
-        .background(RoundedRectangle(cornerRadius: 16.0).fill(AnalyticsPalette.cardTop))
+        .background(RoundedRectangle(cornerRadius: 10.0).fill(AnalyticsPalette.cardTop))
     }
 }
 
@@ -465,7 +465,7 @@ public struct HomGramCustomizationView: View {
                 Spacer(minLength: 0.0)
             }
             .padding(12.0)
-            .background(RoundedRectangle(cornerRadius: 16.0).fill(AnalyticsPalette.cardTop))
+            .background(RoundedRectangle(cornerRadius: 10.0).fill(AnalyticsPalette.cardTop))
         }
     }
 
@@ -473,7 +473,7 @@ public struct HomGramCustomizationView: View {
         let shape: HomGramAnyShape
         switch self.appearance.avatarShape {
         case "squircle":
-            shape = HomGramAnyShape(RoundedRectangle(cornerRadius: 16.0, style: .continuous))
+            shape = HomGramAnyShape(RoundedRectangle(cornerRadius: 10.0, style: .continuous))
         case "rounded8":
             shape = HomGramAnyShape(RoundedRectangle(cornerRadius: 8.0, style: .continuous))
         default:

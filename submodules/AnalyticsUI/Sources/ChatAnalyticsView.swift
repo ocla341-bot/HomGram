@@ -89,10 +89,10 @@ extension View {
         return self
             .padding(padding)
             .background(
-                RoundedRectangle(cornerRadius: 20.0)
+                RoundedRectangle(cornerRadius: 10.0)
                     .fill(AnalyticsPalette.cardGradient)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 20.0)
+                        RoundedRectangle(cornerRadius: 10.0)
                             .stroke(AnalyticsPalette.separator.opacity(0.6), lineWidth: 0.5)
                     )
             )
@@ -482,8 +482,8 @@ public struct ChatAnalyticsRootView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18.0)
         .background(
-            RoundedRectangle(cornerRadius: 22.0)
-                .fill(LinearGradient(colors: [Color(red: 0.24, green: 0.20, blue: 0.62), Color(red: 0.42, green: 0.18, blue: 0.48)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            RoundedRectangle(cornerRadius: 12.0)
+                .fill(AnalyticsPalette.accentGradient)
         )
     }
 

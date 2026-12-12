@@ -5,6 +5,7 @@ import Postbox
 import AccountContext
 import TelegramCore
 import SwiftSignalKit
+import Display
 
 public enum AnalyticsPalette {
     private static func adaptive(light: UIColor, dark: UIColor) -> Color {
@@ -13,19 +14,19 @@ public enum AnalyticsPalette {
         })
     }
 
-    public static let backgroundTop = adaptive(light: .systemGroupedBackground, dark: .systemGroupedBackground)
-    public static let backgroundBottom = adaptive(light: .systemGroupedBackground, dark: .systemGroupedBackground)
-    public static let cardTop = adaptive(light: .secondarySystemGroupedBackground, dark: .secondarySystemGroupedBackground)
-    public static let cardBottom = adaptive(light: .secondarySystemGroupedBackground, dark: .secondarySystemGroupedBackground)
-    public static let accent = Color(uiColor: .systemBlue)
-    public static let accentSecondary = Color(red: 0.36, green: 0.65, blue: 0.98)
-    public static let positive = Color(uiColor: .systemGreen)
-    public static let warm = Color(uiColor: .systemOrange)
-    public static let textPrimary = Color(uiColor: .label)
-    public static let textSecondary = Color(uiColor: .secondaryLabel)
-    public static let separator = Color(uiColor: .separator)
-    public static let searchFill = Color(uiColor: .tertiarySystemFill)
-    public static let navBackground = Color(uiColor: .secondarySystemBackground)
+    public static let backgroundTop = adaptive(light: UIColor(rgb: 0xEFEFF4), dark: UIColor(rgb: 0x17212B))
+    public static let backgroundBottom = adaptive(light: UIColor(rgb: 0xEFEFF4), dark: UIColor(rgb: 0x17212B))
+    public static let cardTop = adaptive(light: UIColor(rgb: 0xFFFFFF), dark: UIColor(rgb: 0x232E3C))
+    public static let cardBottom = adaptive(light: UIColor(rgb: 0xFFFFFF), dark: UIColor(rgb: 0x232E3C))
+    public static let accent = Color(uiColor: UIColor(rgb: 0x3390EC))
+    public static let accentSecondary = Color(uiColor: UIColor(rgb: 0x5EB5F7))
+    public static let positive = Color(uiColor: UIColor(rgb: 0x4DCD5E))
+    public static let warm = Color(uiColor: UIColor(rgb: 0xFF9F0A))
+    public static let textPrimary = adaptive(light: UIColor(rgb: 0x000000), dark: UIColor(rgb: 0xFFFFFF))
+    public static let textSecondary = adaptive(light: UIColor(rgb: 0x8E8E93), dark: UIColor(rgb: 0x7D8E9E))
+    public static let separator = adaptive(light: UIColor(rgb: 0xC8C7CC), dark: UIColor(rgb: 0x2F3B47))
+    public static let searchFill = adaptive(light: UIColor(rgb: 0xE9E9EB), dark: UIColor(rgb: 0x1B2733))
+    public static let navBackground = adaptive(light: UIColor(rgb: 0xF7F7F7), dark: UIColor(rgb: 0x1B2733))
 
     public static let cardGradient = LinearGradient(colors: [cardTop, cardBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     public static let accentGradient = LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)

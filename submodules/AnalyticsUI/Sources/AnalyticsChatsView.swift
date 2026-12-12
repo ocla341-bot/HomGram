@@ -68,10 +68,10 @@ struct AnalyticsChatRow: View {
             .padding(.vertical, 10.0)
             .contentShape(Rectangle())
             .background(
-                RoundedRectangle(cornerRadius: 16.0)
+                RoundedRectangle(cornerRadius: 10.0)
                     .fill(AnalyticsPalette.cardGradient)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16.0)
+                        RoundedRectangle(cornerRadius: 10.0)
                             .stroke(AnalyticsPalette.separator.opacity(0.6), lineWidth: 0.5)
                     )
             )
