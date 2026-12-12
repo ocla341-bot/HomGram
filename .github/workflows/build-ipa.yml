@@ -117,7 +117,7 @@ jobs:
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
 
       - name: Restore Bazel disk cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .bazel-cache
           key: homgram-bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
@@ -137,6 +137,13 @@ jobs:
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
             --buildNumber=${{ github.event.inputs.build_number || '10000' }} 2>&1 | tee -a build.log
+
+      - name: Save Bazel disk cache (even if the build failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .bazel-cache
+          key: homgram-bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}-${{ github.run_id }}
 
       - name: Package unsigned IPA
         run: |
