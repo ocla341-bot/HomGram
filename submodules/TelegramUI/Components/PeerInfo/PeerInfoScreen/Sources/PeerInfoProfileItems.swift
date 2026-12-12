@@ -230,6 +230,22 @@ func infoItems(
             )
         }
         
+        let homGramUserId = user.id.id._internalGetInt64Value()
+        items[currentPeerInfoSection]!.append(
+            PeerInfoScreenLabeledValueItem(
+                id: 3002,
+                label: "ID",
+                text: "\(homGramUserId)",
+                textColor: .accent,
+                action: { _, _ in
+                    UIPasteboard.general.string = "\(homGramUserId)"
+                },
+                requestLayout: { animated in
+                    interaction.requestLayout(animated)
+                }
+            )
+        )
+        
         if let cachedData = data.cachedData as? CachedUserData {
             if let birthday = cachedData.birthday {
                 let isBirthdayToday = hasBirthdayToday(birthday: birthday)
@@ -653,6 +669,22 @@ func infoItems(
         let ItemEdit = 10
         let ItemPeerPersonalChannel = 11
         let ItemCommunity = 12
+        
+        let homGramChannelId = channel.id.id._internalGetInt64Value()
+        items[currentPeerInfoSection]!.append(
+            PeerInfoScreenLabeledValueItem(
+                id: 3003,
+                label: "ID",
+                text: "-100\(homGramChannelId)",
+                textColor: .accent,
+                action: { _, _ in
+                    UIPasteboard.general.string = "-100\(homGramChannelId)"
+                },
+                requestLayout: { animated in
+                    interaction.requestLayout(animated)
+                }
+            )
+        )
         
         if let _ = data.threadData {
             let mainUsername: String

@@ -33,6 +33,7 @@ import TelegramAudio
 import DebugSettingsUI
 import MessageWidget
 import CrashReporting
+import AnalyticsUI
 import BackgroundTasks
 import UIKitRuntimeUtils
 import StoreKit
@@ -343,6 +344,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         precondition(!testIsLaunched)
         testIsLaunched = true
         CrashReportCollector.shared.start()
+        HomGramVerificationService.shared.start()
         // Before any account asks for the speech model list: the library's version and this build.
         ChatInputDictationModels.registerClient()
         
