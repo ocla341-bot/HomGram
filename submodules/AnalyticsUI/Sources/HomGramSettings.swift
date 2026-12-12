@@ -508,7 +508,7 @@ final class HomGramSettingsBox {
 }
 
 final class HomGramSettingsViewController: AnalyticsHostingViewController<HomGramSettingsView> {
-    private let box = HomGramSettingsBox()
+    private let box: HomGramSettingsBox
 
     init(context: AccountContext) {
         let box = HomGramSettingsBox()
