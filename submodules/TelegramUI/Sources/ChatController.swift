@@ -9248,7 +9248,17 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 self.commitPurposefulAction()
                 
                 let _ = (enqueueMessages(account: self.context.account, peerId: peerId, messages: self.transformEnqueueMessages(messages, postpone: postpone))
-                |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
+                |> deliverOnMainQueue).startStandalone(next: { [weak self] messageIds in
+                    if let strongSelf = self, UserDefaults.standard.bool(forKey: "homgram_ghost_read_on_send"), let sentId = messageIds.compactMap({ $0 }).last {
+                        UserDefaults.standard.set("\(peerId.toInt64())", forKey: "homgram_auto_read_peer")
+                        let _ = strongSelf.context.engine.messages.applyMaxReadMessageIdInteractively(messageId: sentId).startStandalone(next: { _ in
+                        })
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) {
+                            if UserDefaults.standard.string(forKey: "homgram_auto_read_peer") == "\(peerId.toInt64())" {
+                                UserDefaults.standard.removeObject(forKey: "homgram_auto_read_peer")
+                            }
+                        }
+                    }
                     if let strongSelf = self, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                         strongSelf.chatDisplayNode.historyNode.scrollToEndOfHistory()
                     }
