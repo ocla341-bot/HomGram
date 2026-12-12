@@ -23,7 +23,7 @@ jobs:
   build:
     # macos-26 is the only hosted image whose macOS SDK matches its Xcode tools; macos-15's
     # Xcode 26 builds host tools for macOS 26 that cannot run on macOS 15.
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 355
 
     steps:
