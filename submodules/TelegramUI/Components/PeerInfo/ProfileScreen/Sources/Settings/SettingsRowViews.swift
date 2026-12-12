@@ -213,6 +213,8 @@ enum SettingsRowBuilder {
                     cardRows.append(disclosure("privacy", icon: PresentationResourcesSettings.security, title: strings.Settings_PrivacySettings, destination: .privacyAndSecurity))
                 case .dataAndStorage:
                     cardRows.append(disclosure("dataAndStorage", icon: PresentationResourcesSettings.dataAndStorage, title: strings.Settings_ChatSettings, destination: .dataAndStorage))
+                case .homgram:
+                    cardRows.append(disclosure("homgram", icon: UIImage(systemName: "sparkles") ?? PresentationResourcesSettings.appearance, title: "HomGram", destination: .homgram))
                 case .appearance:
                     cardRows.append(disclosure("appearance", icon: PresentationResourcesSettings.appearance, title: strings.Settings_Appearance, destination: .appearance))
                 case let .powerSaving(isOn):

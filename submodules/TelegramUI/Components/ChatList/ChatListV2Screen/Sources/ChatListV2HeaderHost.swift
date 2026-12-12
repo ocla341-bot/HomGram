@@ -100,6 +100,8 @@ final class ChatListV2HeaderHost {
         let title: String
         if case .chatList(.archive) = self.model?.location {
             title = strings.ChatList_ArchivedChatsTitle
+        } else if let customTitle = UserDefaults.standard.string(forKey: "homgram_custom_chatlist_title"), !customTitle.isEmpty {
+            title = customTitle
         } else {
             title = strings.DialogList_Title
         }

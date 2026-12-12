@@ -53,6 +53,9 @@ class AnalyticsHostingViewController<Content: View>: ViewController {
         super.containerLayoutUpdated(layout, transition: transition)
         self.host.view.frame = CGRect(origin: CGPoint(), size: layout.size)
         var safeInsets = layout.safeInsets
+        if let statusBarHeight = layout.statusBarHeight {
+            safeInsets.top = max(safeInsets.top, statusBarHeight)
+        }
         if safeInsets.top <= 0.0, let window = self.view.window {
             safeInsets.top = window.safeAreaInsets.top
         }

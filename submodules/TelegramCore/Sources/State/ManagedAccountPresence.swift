@@ -43,6 +43,9 @@ private final class AccountPresenceManagerImpl {
     }
     
     private func updatePresence(_ isOnline: Bool) {
+        if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_offline") {
+            return
+        }
         let request: Signal<Api.Bool, MTRpcError>
         if isOnline {
             let timer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in

@@ -985,6 +985,14 @@ public final class AvatarNode: ASDisplayNode {
             case .bubble:
                 break
             }
+            switch UserDefaults.standard.string(forKey: "homgram_avatar_shape") {
+            case "squircle":
+                self.imageNode.cornerRadius = displayDimensions.height * 0.25
+            case "rounded8":
+                self.imageNode.cornerRadius = min(8.0, displayDimensions.height * 0.5)
+            default:
+                break
+            }
             
             if case .bubble = clipStyle {
                 var updateMask = false

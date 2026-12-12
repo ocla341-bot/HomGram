@@ -201,8 +201,12 @@ public class ChatMessageBackground: ASDisplayNode {
             return nil
         }
         
-        let maxRadius = bubbleCorners.mainRadius
-        let minRadius = bubbleCorners.auxiliaryRadius
+        var maxRadius = bubbleCorners.mainRadius
+        var minRadius = bubbleCorners.auxiliaryRadius
+        if let customRadius = UserDefaults.standard.object(forKey: "homgram_bubble_radius") as? Double, customRadius > 0.0 {
+            maxRadius = CGFloat(customRadius)
+            minRadius = min(minRadius, maxRadius)
+        }
         
         switch type {
         case .none:

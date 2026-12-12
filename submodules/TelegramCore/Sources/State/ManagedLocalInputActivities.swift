@@ -175,6 +175,9 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: 
                 }
             }
             
+            if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_hide_typing") {
+                return .complete()
+            }
             if let inputPeer = apiInputPeer(peer) {
                 var flags: Int32 = 0
                 let topMessageId = threadId.flatMap { Int32(clamping: $0) }

@@ -4501,6 +4501,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             forceBackgroundSide = true
         }
         let mergeType = ChatMessageBackgroundMergeType(top: updatedMergedTop == .fullyMerged, bottom: updatedMergedBottom == .fullyMerged, side: forceBackgroundSide)
+        if !incoming, UserDefaults.standard.bool(forKey: "homgram_custom_bubble_color"), let hex = UserDefaults.standard.string(forKey: "homgram_bubble_color_hex") {
+            var value: UInt64 = 0
+            Scanner(string: hex.trimmingCharacters(in: CharacterSet(charactersIn: "# "))).scanHexInt64(&value)
+            let opacity = UserDefaults.standard.object(forKey: "homgram_bubble_opacity") as? Double ?? 1.0
+            bubbleFill = UIColor(red: CGFloat((value >> 16) & 0xFF) / 255.0, green: CGFloat((value >> 8) & 0xFF) / 255.0, blue: CGFloat(value & 0xFF) / 255.0, alpha: CGFloat(max(0.5, min(1.0, opacity))))
+        }
         let backgroundType: ChatMessageBackgroundType
         if hideBackground {
             backgroundType = .none

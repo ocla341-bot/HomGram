@@ -20,6 +20,7 @@ import WalletContext
 import UndoUI
 import PeerNameColorScreen
 import SettingsModel
+import AnalyticsUI
 
 /// Where a Settings row (or one of its actions) goes: today's `PeerInfoSettingsSection` (`PeerInfoScreen.swift`), for
 /// the Settings tab.
@@ -38,6 +39,7 @@ enum SettingsDestination {
     case privacyAndSecurity
     case passwordSetup
     case dataAndStorage
+    case homgram
     case appearance
     case language
     case premium
@@ -208,6 +210,8 @@ extension SettingsScreen {
             self.trimPush(context.sharedContext.makeSetupTwoFactorAuthController(context: context))
         case .dataAndStorage:
             self.trimPush(dataAndStorageController(context: context))
+        case .homgram:
+            self.trimPush(homgramSettingsController(context: context))
         case .appearance:
             self.trimPush(themeSettingsController(context: context))
         case .language:

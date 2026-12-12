@@ -160,6 +160,9 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
             guard let inputPeer = apiInputPeer(peer) else {
                 return .single(.failed(error: .transient))
             }
+            if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read") {
+                return .single(.pushed(content: pushed))
+            }
             let read: Signal<Void, SyncCoreRequestError>
             switch inputPeer {
             case let .inputPeerChannel(inputPeerChannelData):
