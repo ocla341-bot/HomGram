@@ -56,6 +56,7 @@ swift_library(
     ],
     deps = [
         "//submodules/AccountContext",
+        "//submodules/AnalyticsUI:AnalyticsUI",
         "//submodules/AccountUtils",
         "//submodules/CallListUI",
         "//submodules/ContactListUI",
