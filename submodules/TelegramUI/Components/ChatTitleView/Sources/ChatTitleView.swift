@@ -323,7 +323,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                         titleCredibilityIcon = .premium
                                     }
                                     
-                                    if peer.isHomGramVerified {
+                                    if peer.isVerified || peer.isHomGramVerified {
                                         titleCredibilityIcon = .verified
                                     }
                                     if let verificationIconFileId = peer.verificationIconFileId {

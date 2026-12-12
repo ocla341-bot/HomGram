@@ -772,7 +772,7 @@ public final class ChatTitleComponent: Component {
                                 titleCredibilityIcon = .premium
                             }
                             
-                            if peer.isHomGramVerified {
+                            if peer.isVerified || peer.isHomGramVerified {
                                 titleCredibilityIcon = .verified
                             }
                             if let verificationIconFileId = peer.verificationIconFileId {
