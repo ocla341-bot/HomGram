@@ -687,9 +687,16 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             networkEngineFactory: RustNetworkEngineFactory()
         )
         
-        guard let appGroupUrl = maybeAppGroupUrl else {
-            self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
-            return true
+        let appGroupUrl: URL
+        if let maybeAppGroupUrl {
+            appGroupUrl = maybeAppGroupUrl
+        } else {
+            // Free-provisioned (Sideloadly/AltStore) builds cannot carry App Group entitlements.
+            // Keep the app usable by falling back to its own sandbox instead of failing "Error 2".
+            let baseUrl = URL(fileURLWithPath: NSSearchPathForDirectoriesInDomains(.applicationSupportDirectory, .userDomainMask, true).first ?? NSTemporaryDirectory(), isDirectory: true)
+            let fallbackUrl = baseUrl.appendingPathComponent("HomGramContainer", isDirectory: true)
+            try? FileManager.default.createDirectory(at: fallbackUrl, withIntermediateDirectories: true)
+            appGroupUrl = fallbackUrl
         }
         
         var isDebugConfiguration = false
