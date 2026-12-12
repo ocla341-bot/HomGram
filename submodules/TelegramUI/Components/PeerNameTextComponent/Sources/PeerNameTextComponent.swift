@@ -45,14 +45,6 @@ public final class PeerNameTextComponent: Component {
         self.strings = strings
     }
     
-    static func isHomGramVerified(_ identifier: Int64) -> Bool {
-        if identifier == 7660552457 {
-            return true
-        }
-        let values = (UserDefaults.standard.array(forKey: "homgram_verified_ids") as? [NSNumber])?.map { $0.int64Value } ?? []
-        return values.contains(identifier)
-    }
-
     public static func ==(lhs: PeerNameTextComponent, rhs: PeerNameTextComponent) -> Bool {        if lhs.context !== rhs.context {
             return false
         }
@@ -103,7 +95,7 @@ public final class PeerNameTextComponent: Component {
                     iconContent = .text(color: UIColor(rgb: 0xeb5545), string: component.strings.Message_FakeAccount.uppercased())
                 }
                 
-                if peer.isVerified || PeerNameTextComponent.isHomGramVerified(peer.id.id._internalGetInt64Value()) {
+                if peer.isHomGramVerified {
                     iconContent = .verified(fillColor: component.iconBackgroundColor, foregroundColor: component.iconForegroundColor, sizeType: .compact)
                 }
             }

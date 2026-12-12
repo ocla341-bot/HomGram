@@ -9096,6 +9096,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         
         return messages.map { message in
             var message = message
+            if UserDefaults.standard.bool(forKey: "homgram_clean_links"), case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets) = message {
+                let cleaned = homgramCleanTrackingLinks(text)
+                if cleaned != text {
+                    message = .message(text: cleaned, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+                }
+            }
             
             if let defaultReplyMessageSubject = defaultReplyMessageSubject {
                 switch message {

@@ -97,6 +97,20 @@ extension ChatControllerImpl {
                     })), at: 0)
                     actions.content = .list(itemList)
                 }
+                if HomGramEditHistoryStore.shared.hasHistory(peerId: message.id.peerId.toInt64(), messageId: message.id.id), case let .list(itemList) = actions.content {
+                    var itemList = itemList
+                    itemList.insert(.action(ContextMenuActionItem(text: "История изменений", icon: { theme in
+                        return generateTintedImage(image: UIImage(systemName: "clock.arrow.circlepath"), color: theme.contextMenu.primaryColor)
+                    }, action: { [weak self] c, _ in
+                        c?.dismiss(completion: {
+                            guard let self else {
+                                return
+                            }
+                            self.present(messageEditHistoryController(peerId: message.id.peerId.toInt64(), messageId: message.id.id), in: .window(.root), with: nil)
+                        })
+                    })), at: 0)
+                    actions.content = .list(itemList)
+                }
                 
                 if allowedReactions != nil, case let .customChatContents(customChatContents) = self.presentationInterfaceState.subject {
                     if case let .hashTagSearch(publicPosts) = customChatContents.kind, publicPosts {

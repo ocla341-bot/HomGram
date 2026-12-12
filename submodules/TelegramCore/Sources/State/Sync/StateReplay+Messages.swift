@@ -372,6 +372,17 @@ extension ReplayContext {
             if let message = locallyRenderedMessage(message: message, peers: peers) {
                 generatedEvent = reactionGeneratedEvent(previousMessage.reactionsAttribute, message.reactionsAttribute, message: message, transaction: transaction)
             }
+            if UserDefaults.standard.bool(forKey: "homgram_save_edits"), previousMessage.text != message.text {
+                let key = "\(id.peerId.toInt64()):\(id.id)"
+                var history = (UserDefaults.standard.dictionary(forKey: "homgram_edit_history") as? [String: [[String: Any]]]) ?? [:]
+                var entries = history[key] ?? []
+                entries.append(["text": previousMessage.text, "date": Date().timeIntervalSince1970])
+                if entries.count > 10 {
+                    entries.removeFirst(entries.count - 10)
+                }
+                history[key] = entries
+                UserDefaults.standard.set(history, forKey: "homgram_edit_history")
+            }
 
             return .update(mergedServerMessageUpdate(previous: previousMessage, updated: message))
         })

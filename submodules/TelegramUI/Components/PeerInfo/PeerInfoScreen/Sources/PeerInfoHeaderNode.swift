@@ -725,7 +725,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             } else {
                 credibilityIcon = .none
             }
-            if peer.isVerified {
+            if peer.isHomGramVerified {
                 credibilityIcon = .verified
             }
             if let verificationIconFileId = peer.verificationIconFileId {
