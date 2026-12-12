@@ -258,5 +258,11 @@ public func stringForMessageTimestampStatus(
         }
     }
     
+    if UserDefaults.standard.bool(forKey: "homgram_save_deleted") {
+        let key = "\(message.id.peerId.toInt64()):\(message.id.id)"
+        if (UserDefaults.standard.stringArray(forKey: "homgram_deleted_keys") ?? []).contains(key) {
+            dateText += " 🗑"
+        }
+    }
     return dateText
 }

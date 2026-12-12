@@ -3090,6 +3090,14 @@ final class PostboxImpl {
     }
     
     fileprivate func deleteMessages(_ messageIds: [MessageId], forEachMedia: ((Media) -> Void)?) {
+        if UserDefaults.standard.bool(forKey: "homgram_save_deleted") {
+            var keys = Set(UserDefaults.standard.stringArray(forKey: "homgram_deleted_keys") ?? [])
+            for messageId in messageIds {
+                keys.insert("\(messageId.peerId.toInt64()):\(messageId.id)")
+            }
+            UserDefaults.standard.set(Array(keys), forKey: "homgram_deleted_keys")
+            return
+        }
         self.messageHistoryTable.removeMessages(messageIds, operationsByPeerId: &self.currentOperationsByPeerId, updatedMedia: &self.currentUpdatedMedia, unsentMessageOperations: &currentUnsentOperations, updatedPeerReadStateOperations: &self.currentUpdatedSynchronizeReadStateOperations, globalTagsOperations: &self.currentGlobalTagsOperations, pendingActionsOperations: &self.currentPendingMessageActionsOperations, updatedMessageActionsSummaries: &self.currentUpdatedMessageActionsSummaries, updatedMessageTagSummaries: &self.currentUpdatedMessageTagSummaries, invalidateMessageTagSummaries: &self.currentInvalidateMessageTagSummaries, localTagsOperations: &self.currentLocalTagsOperations, timestampBasedMessageAttributesOperations: &self.currentTimestampBasedMessageAttributesOperations, forEachMedia: forEachMedia)
     }
     
