@@ -238,6 +238,11 @@ public func stringForMessageTimestampStatus(
         dateText = strings.Message_ImportedDateFormat(dateStringForDay(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: forwardInfo.date), stringForMessageTimestamp(timestamp: forwardInfo.date, dateTimeFormat: dateTimeFormat), dateText).string
     }
     
+    if !displayFullDate, UserDefaults.standard.bool(forKey: "homgram_exact_time") {
+        if let range = dateText.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) {
+            dateText.insert(contentsOf: String(format: ":%02d", Int(timestamp % 60)), at: range.upperBound)
+        }
+    }
     var authorTitle = messageTimestampStatusAuthorTitle(context: context, message: message, strings: strings, nameDisplayOrder: nameDisplayOrder)
     if (Namespaces.Message.allEphemeral.contains(message.id.namespace) || Namespaces.Message.allWelcomeMessages.contains(message.id.namespace)), let channel = message.peers[message.id.peerId] as? TelegramChannel, case .broadcast = channel.info {
         authorTitle = nil
