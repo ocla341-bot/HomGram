@@ -82,25 +82,17 @@ final class AnalyticsFlowCoordinator {
         let card = AnalyticsShareCardView(peerTitle: peerTitle, stats: stats)
         let cardSize = CGSize(width: 360.0, height: 450.0)
         var renderedImage: UIImage?
-        if #available(iOS 16.0, *) {
-            let renderer = ImageRenderer(content: card)
-            renderer.scale = 3.0
-            renderer.proposedSize = ProposedViewSize(width: cardSize.width, height: cardSize.height)
-            renderedImage = renderer.uiImage
-        }
-        if renderedImage == nil {
-            let hostingController = UIHostingController(rootView: card)
-            hostingController.view.frame = CGRect(origin: CGPoint(), size: cardSize)
-            hostingController.view.backgroundColor = UIColor.clear
-            hostingController.view.setNeedsLayout()
-            hostingController.view.layoutIfNeeded()
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 3.0
-            format.opaque = false
-            let renderer = UIGraphicsImageRenderer(size: cardSize, format: format)
-            renderedImage = renderer.image { context in
-                hostingController.view.layer.render(in: context.cgContext)
-            }
+        let hostingController = UIHostingController(rootView: card)
+        hostingController.view.frame = CGRect(origin: CGPoint(), size: cardSize)
+        hostingController.view.backgroundColor = UIColor.clear
+        hostingController.view.setNeedsLayout()
+        hostingController.view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3.0
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: cardSize, format: format)
+        renderedImage = renderer.image { context in
+            hostingController.view.layer.render(in: context.cgContext)
         }
         guard let image = renderedImage else {
             return

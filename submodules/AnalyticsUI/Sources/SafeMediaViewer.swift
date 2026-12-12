@@ -315,7 +315,7 @@ final class SafeVoicePlayback: ObservableObject {
     @Published var duration: Double = 0.0
 
     private var player: AVAudioPlayer?
-    private var timer: Timer?
+    private var timer: Foundation.Timer?
 
     init(url: URL) {
         self.player = try? AVAudioPlayer(contentsOf: url)
@@ -337,7 +337,7 @@ final class SafeVoicePlayback: ObservableObject {
             player.play()
             self.isPlaying = true
             self.timer?.invalidate()
-            self.timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true, block: { [weak self] _ in
+            self.timer = Foundation.Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true, block: { [weak self] _ in
                 guard let self, let player = self.player, player.duration > 0 else {
                     return
                 }
