@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import SwiftUI
+import Darwin
 import TelegramCore
 import AccountContext
 import Display
@@ -373,6 +374,7 @@ struct HomGramSettingsView: View {
 public struct HomGramCustomizationView: View {
     @ObservedObject private var appearance = HomGramAppearanceManager.shared
     @Environment(\.presentationMode) private var presentationMode
+    @State private var showGlassRestartAlert = false
     private let onClose: (() -> Void)?
 
     public init(onClose: (() -> Void)? = nil) {
@@ -532,6 +534,22 @@ public struct HomGramCustomizationView: View {
                 }
                 .padding(.horizontal, 16.0)
                 .padding(.top, 6.0)
+            }
+        }
+        .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {
+            Button("Перезапустить", role: .destructive) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    exit(0)
+                }
+            }
+            Button("Нет", role: .cancel) {
+            }
+        } message: {
+            Text("Чтобы Liquid Glass применился ко всему интерфейсу Telegram, приложение нужно перезапустить.")
+        }
+        .onChange(of: self.appearance.useGlassCards) { _ in
+            if #available(iOS 26.0, *) {
+                self.showGlassRestartAlert = true
             }
         }
     }
