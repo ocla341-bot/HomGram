@@ -127,25 +127,15 @@ public struct HomGramPluginsView: View {
                 }
             }
         }
-        .fileImporter(isPresented: self.$showImporter, allowedContentTypes: HomGramPluginsView.allowedTypes, allowsMultipleSelection: false) { result in
-            switch result {
-            case let .success(urls):
-                guard let url = urls.first else { return }
-                let didAccess = url.startAccessingSecurityScopedResource()
-                defer {
-                    if didAccess {
-                        url.stopAccessingSecurityScopedResource()
-                    }
+        .sheet(isPresented: self.$showImporter) {
+            HomGramDocumentPicker(allowedTypes: HomGramPluginsView.allowedTypes, onPick: { url in
+                self.showImporter = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    self.importPlugin(url: url)
                 }
-                do {
-                    try HomGramPluginEngine.shared.importPlugin(from: url)
-                    self.alertText = "Плагин успешно импортирован"
-                } catch {
-                    self.alertText = error.localizedDescription
-                }
-            case let .failure(error):
-                self.alertText = error.localizedDescription
-            }
+            }, onCancel: {
+                self.showImporter = false
+            })
         }
         .alert(self.alertText ?? "", isPresented: Binding(get: {
             return self.alertText != nil
@@ -154,6 +144,21 @@ public struct HomGramPluginsView: View {
         })) {
             Button("OK", role: .cancel) {
             }
+        }
+    }
+
+    private func importPlugin(url: URL) {
+        let didAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        do {
+            try HomGramPluginEngine.shared.importPlugin(from: url)
+            self.alertText = "Плагин успешно импортирован"
+        } catch {
+            self.alertText = error.localizedDescription
         }
     }
 
@@ -169,6 +174,52 @@ public struct HomGramPluginsView: View {
             result.append(.data)
         }
         return result
+    }
+}
+
+struct HomGramDocumentPicker: UIViewControllerRepresentable {
+    let allowedTypes: [UTType]
+    let onPick: (URL) -> Void
+    let onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        return Coordinator(onPick: self.onPick, onCancel: self.onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: self.allowedTypes, asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {
+    }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        let onCancel: () -> Void
+
+        init(onPick: @escaping (URL) -> Void, onCancel: @escaping () -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else {
+                self.onCancel()
+                return
+            }
+            controller.dismiss(animated: true, completion: {
+                self.onPick(url)
+            })
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            controller.dismiss(animated: true, completion: {
+                self.onCancel()
+            })
+        }
     }
 }
 
