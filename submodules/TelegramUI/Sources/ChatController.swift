@@ -68,6 +68,7 @@ import UniversalMediaPlayer
 import WallpaperBackgroundNode
 import ChatListUI
 import CalendarMessageScreen
+import AnalyticsUI
 import ReactionSelectionNode
 import ReactionListContextMenuContent
 import AttachmentUI
@@ -831,10 +832,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         super.init(context: context, navigationBarPresentationData: navigationBarPresentationData)
         
         HomGramPluginEngine.shared.sendMessageHandler = { [weak self] text in
-            guard let self else {
+            guard let self, let peerId = self.chatLocation.peerId else {
                 return
             }
-            let _ = enqueueMessages(account: self.context.account, peerId: self.chatLocation.peerId, messages: [.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).startStandalone()
+            let _ = enqueueMessages(account: self.context.account, peerId: peerId, messages: [.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).startStandalone()
         }
         HomGramPluginEngine.shared.toastHandler = { [weak self] text in
             guard let self else {
