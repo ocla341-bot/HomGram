@@ -273,7 +273,6 @@ private struct HomGramCard<Content: View>: View {
 struct HomGramSettingsView: View {
     let onClose: () -> Void
     @StateObject private var settings = HomGramSettingsStore.shared
-    @State private var showCustomization = false
 
     var body: some View {
         ZStack {
@@ -292,27 +291,6 @@ struct HomGramSettingsView: View {
                             .foregroundColor(AnalyticsPalette.textPrimary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4.0)
-                        Button(action: { self.showCustomization = true }) {
-                            HStack(spacing: 12.0) {
-                                Image(systemName: "paintpalette.fill")
-                                    .font(.system(size: 22.0))
-                                    .foregroundColor(.white)
-                                VStack(alignment: .leading, spacing: 2.0) {
-                                    Text("Кастомизация интерфейса")
-                                        .font(.system(size: 16.0, weight: .semibold))
-                                        .foregroundColor(.white)
-                                    Text("Пузыри, аватарки, заголовок и живой предпросмотр")
-                                        .font(.system(size: 12.0))
-                                        .foregroundColor(.white.opacity(0.8))
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(.white.opacity(0.8))
-                            }
-                            .padding(16.0)
-                            .background(RoundedRectangle(cornerRadius: 18.0).fill(AnalyticsPalette.accentGradient))
-                        }
-                        .buttonStyle(PlainButtonStyle())
 
                         HomGramCard(title: "Режим призрака") {
                             HomGramRowToggle(title: "Режим призрака", subtitle: "Общий переключатель для всех функций ниже", value: self.$settings.ghostEnabled)
@@ -359,19 +337,24 @@ struct HomGramSettingsView: View {
                 }
             }
         }
-        .sheet(isPresented: self.$showCustomization) {
-            NavigationView {
-                HomGramCustomizationView()
-            }
-        }
     }
 }
 
 public struct HomGramCustomizationView: View {
     @ObservedObject private var appearance = HomGramAppearanceManager.shared
     @Environment(\.presentationMode) private var presentationMode
+    private let onClose: (() -> Void)?
 
-    public init() {
+    public init(onClose: (() -> Void)? = nil) {
+        self.onClose = onClose
+    }
+
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            self.presentationMode.wrappedValue.dismiss()
+        }
     }
 
     private var bubbleColor: Color {
@@ -460,11 +443,11 @@ public struct HomGramCustomizationView: View {
             .overlay(alignment: .top) {
                 HStack {
                     AnalyticsGlassBackButton(action: {
-                        self.presentationMode.wrappedValue.dismiss()
+                        self.close()
                     })
                     Spacer()
                     Button(action: {
-                        self.presentationMode.wrappedValue.dismiss()
+                        self.close()
                     }) {
                         Text("Готово")
                             .font(.system(size: 15.0, weight: .semibold))
@@ -532,6 +515,31 @@ public struct HomGramCustomizationView: View {
             )
             .frame(maxWidth: 220.0, alignment: outgoing ? .trailing : .leading)
     }
+}
+
+final class HomGramCustomizationBox {
+    weak var controller: ViewController?
+}
+
+final class HomGramCustomizationViewController: AnalyticsHostingViewController<HomGramCustomizationView> {
+    private let box: HomGramCustomizationBox
+
+    init(context: AccountContext) {
+        let box = HomGramCustomizationBox()
+        self.box = box
+        super.init(rootView: HomGramCustomizationView(onClose: {
+            box.controller?.navigationController?.popViewController(animated: true)
+        }))
+        box.controller = self
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+public func homgramCustomizationController(context: AccountContext) -> ViewController {
+    return HomGramCustomizationViewController(context: context)
 }
 
 final class HomGramSettingsBox {

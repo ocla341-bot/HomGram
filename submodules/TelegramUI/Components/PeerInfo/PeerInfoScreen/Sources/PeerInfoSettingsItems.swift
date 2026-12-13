@@ -380,6 +380,12 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
         controller.push(homgramSettingsController(context: context))
     }))
+    items[.analytics]!.append(PeerInfoScreenDisclosureItem(id: 2, text: "Кастомизация", icon: UIImage(systemName: "paintpalette") ?? PresentationResourcesSettings.appearance, action: {
+        guard let controller = interaction.getController() else {
+            return
+        }
+        controller.push(homgramCustomizationController(context: context))
+    }))
 
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []
     for section in SettingsSection.allCases {
