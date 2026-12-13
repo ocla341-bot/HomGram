@@ -116,26 +116,33 @@ public struct HomGramPluginsView: View {
             Button("OK", role: .cancel) {
             }
         }
-        .onDrop(of: [UTType.fileURL.identifier], isTargeted: nil) { providers in
+        .onDrop(of: [UTType.item.identifier, UTType.data.identifier, UTType.content.identifier, UTType.fileURL.identifier], isTargeted: nil) { providers in
             var handled = false
             for provider in providers {
-                guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else {
+                guard provider.hasItemConformingToTypeIdentifier(UTType.item.identifier) || provider.hasItemConformingToTypeIdentifier(UTType.data.identifier) else {
                     continue
                 }
                 handled = true
-                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-                    var url: URL?
-                    if let data = item as? Data {
-                        url = URL(dataRepresentation: data, relativeTo: nil)
-                    } else if let value = item as? URL {
-                        url = value
-                    } else if let value = item as? NSURL {
-                        url = value as URL
-                    }
-                    if let url {
+                let typeIdentifier = provider.registeredTypeIdentifiers.first ?? UTType.data.identifier
+                provider.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { url, error in
+                    guard let url else {
                         DispatchQueue.main.async {
-                            self.importPlugin(url: url)
+                            self.alertText = error?.localizedDescription ?? "Не удалось прочитать файл"
                         }
+                        return
+                    }
+                    let suggestedName = provider.suggestedName ?? url.lastPathComponent
+                    let fileExtension = (suggestedName as NSString).pathExtension.lowercased()
+                    guard fileExtension == "hgplugin" || fileExtension == "js" else {
+                        DispatchQueue.main.async {
+                            self.alertText = "Поддерживаются только .hgplugin и .js"
+                        }
+                        return
+                    }
+                    let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + fileExtension)
+                    try? FileManager.default.copyItem(at: url, to: destination)
+                    DispatchQueue.main.async {
+                        self.importPlugin(url: destination)
                     }
                 }
             }
