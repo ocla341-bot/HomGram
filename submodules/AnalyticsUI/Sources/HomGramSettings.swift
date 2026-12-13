@@ -265,7 +265,8 @@ private struct HomGramCard<Content: View>: View {
             self.content
         }
         .padding(14.0)
-        .background(RoundedRectangle(cornerRadius: 10.0).fill(AnalyticsPalette.cardTop))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10.0, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10.0, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
     }
 }
 
@@ -278,9 +279,19 @@ struct HomGramSettingsView: View {
         ZStack {
             AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
             VStack(spacing: 0.0) {
-                AnalyticsNavigationBar(title: "HomGram", onBack: self.onClose)
+                HStack {
+                    AnalyticsGlassBackButton(action: self.onClose)
+                    Spacer()
+                }
+                .padding(.horizontal, 16.0)
+                .padding(.top, 6.0)
                 ScrollView {
                     VStack(spacing: 14.0) {
+                        Text("HomGram")
+                            .font(.system(size: 34.0, weight: .bold))
+                            .foregroundColor(AnalyticsPalette.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 4.0)
                         Button(action: { self.showCustomization = true }) {
                             HStack(spacing: 12.0) {
                                 Image(systemName: "paintpalette.fill")
@@ -372,6 +383,7 @@ public struct HomGramCustomizationView: View {
             AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
             ScrollView {
                 VStack(spacing: 14.0) {
+                    Color.clear.frame(height: 52.0)
                     self.livePreview
 
                     HomGramCard(title: "Пузыри сообщений") {
@@ -444,10 +456,29 @@ public struct HomGramCustomizationView: View {
                 .padding(.top, 10.0)
                 .padding(.bottom, 30.0)
             }
-            .navigationBarTitle("Кастомизация", displayMode: .inline)
-            .navigationBarItems(trailing: Button("Готово") {
-                self.presentationMode.wrappedValue.dismiss()
-            })
+            .navigationBarHidden(true)
+            .overlay(alignment: .top) {
+                HStack {
+                    AnalyticsGlassBackButton(action: {
+                        self.presentationMode.wrappedValue.dismiss()
+                    })
+                    Spacer()
+                    Button(action: {
+                        self.presentationMode.wrappedValue.dismiss()
+                    }) {
+                        Text("Готово")
+                            .font(.system(size: 15.0, weight: .semibold))
+                            .foregroundColor(AnalyticsPalette.accent)
+                            .padding(.horizontal, 16.0)
+                            .frame(height: 44.0)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+                .padding(.horizontal, 16.0)
+                .padding(.top, 6.0)
+            }
         }
     }
 

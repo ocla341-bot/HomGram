@@ -59,6 +59,10 @@ class AnalyticsHostingViewController<Content: View>: ViewController {
         if safeInsets.top <= 0.0, let window = self.view.window {
             safeInsets.top = window.safeAreaInsets.top
         }
+        // Never let our own navigation controls sit under the clock/notch/Dynamic Island.
+        let targetTop = max(54.0, safeInsets.top)
+        let inheritedTop = self.host.view.safeAreaInsets.top
+        safeInsets.top = max(0.0, targetTop - inheritedTop)
         if safeInsets.bottom <= 0.0, let window = self.view.window {
             safeInsets.bottom = window.safeAreaInsets.bottom
         }

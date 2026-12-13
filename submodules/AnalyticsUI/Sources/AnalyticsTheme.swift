@@ -129,8 +129,23 @@ public struct AnalyticsGradientBackground: View {
     }
 }
 
-struct AnalyticsNavigationBar: View {
-    let title: String
+struct AnalyticsGlassBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: self.action) {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 18.0, weight: .semibold))
+                .foregroundColor(AnalyticsPalette.textPrimary)
+                .frame(width: 44.0, height: 44.0)
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+struct AnalyticsNavigationBar: View {    let title: String
     let onBack: () -> Void
     var rightIcon: String? = nil
     var onRight: (() -> Void)? = nil

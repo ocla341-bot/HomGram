@@ -113,7 +113,18 @@ public struct MessageEditHistoryView: View {
         ZStack {
             AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
             VStack(spacing: 0.0) {
-                AnalyticsNavigationBar(title: "История изменений", onBack: self.onClose)
+                HStack {
+                    AnalyticsGlassBackButton(action: self.onClose)
+                    Spacer()
+                }
+                .padding(.horizontal, 16.0)
+                .padding(.top, 6.0)
+                Text("История изменений")
+                    .font(.system(size: 30.0, weight: .bold))
+                    .foregroundColor(AnalyticsPalette.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16.0)
+                    .padding(.top, 4.0)
                 if self.versions.isEmpty {
                     Spacer()
                     Text("История правок пуста")
