@@ -830,6 +830,19 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         
         super.init(context: context, navigationBarPresentationData: navigationBarPresentationData)
         
+        HomGramPluginEngine.shared.sendMessageHandler = { [weak self] text in
+            guard let self else {
+                return
+            }
+            let _ = enqueueMessages(account: self.context.account, peerId: self.chatLocation.peerId, messages: [.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).startStandalone()
+        }
+        HomGramPluginEngine.shared.toastHandler = { [weak self] text in
+            guard let self else {
+                return
+            }
+            self.present(UndoOverlayController(presentationData: self.presentationData, content: .actionSucceeded(title: nil, text: text, cancel: nil, destructive: false), elevatedLayout: false, action: { _ in return true }), in: .current)
+        }
+        
         self._hasGlassStyle = true
         
         self.automaticallyControlPresentationContextLayout = false
@@ -9096,10 +9109,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         
         return messages.map { message in
             var message = message
-            if UserDefaults.standard.bool(forKey: "homgram_clean_links"), case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets) = message {
-                let cleaned = homgramCleanTrackingLinks(text)
-                if cleaned != text {
-                    message = .message(text: cleaned, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
+            if case let .message(text, attributes, inlineStickers, mediaReference, threadId, replyToMessageId, replyToStoryId, localGroupingKey, correlationId, bubbleUpEmojiOrStickersets) = message {
+                var updatedText = text
+                if UserDefaults.standard.bool(forKey: "homgram_clean_links") {
+                    updatedText = homgramCleanTrackingLinks(updatedText)
+                }
+                updatedText = HomGramPluginEngine.shared.processOutgoingText(updatedText)
+                if updatedText != text {
+                    message = .message(text: updatedText, attributes: attributes, inlineStickers: inlineStickers, mediaReference: mediaReference, threadId: threadId, replyToMessageId: replyToMessageId, replyToStoryId: replyToStoryId, localGroupingKey: localGroupingKey, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)
                 }
             }
             
@@ -9237,6 +9254,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                 }
                 shouldOpenScheduledMessages = true
+            }
+            
+            for message in messages {
+                if case let .message(text, _, _, _, _, _, _, _, _, _) = message, text.hasPrefix("/"), HomGramPluginEngine.shared.handleCommand(text: text) {
+                    return
+                }
             }
             
             var isScheduledMessages = false

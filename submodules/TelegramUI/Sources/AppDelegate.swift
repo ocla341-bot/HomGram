@@ -345,6 +345,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         testIsLaunched = true
         CrashReportCollector.shared.start()
         HomGramVerificationService.shared.start()
+        HomGramPluginEngine.shared.reload()
         // Before any account asks for the speech model list: the library's version and this build.
         ChatInputDictationModels.registerClient()
         

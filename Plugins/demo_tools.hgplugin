@@ -1,0 +1,42 @@
+// HomGram demo plugin: three visible commands.
+homgram.register({
+    name: "Demo Tools",
+    version: "1.0",
+    author: "HomGram",
+    description: "Демонстрационные команды: ping, flip, repeat."
+});
+
+homgram.onCommand("ping", function (args, ctx) {
+    homgram.toast("🏓 Pong!");
+    homgram.sendMessage("🏓 Pong! Движок плагинов HomGram работает.", 0);
+});
+
+homgram.onCommand("flip", function (args, ctx) {
+    if (!args || !args.trim()) {
+        homgram.sendMessage("Использование: /flip <текст>", 0);
+        return;
+    }
+    var reversed = Array.from(args.trim()).reverse().join("");
+    homgram.sendMessage(reversed, 0);
+});
+
+homgram.onCommand("repeat", function (args, ctx) {
+    var parts = args.trim().split(/\s+/);
+    var count = parseInt(parts.shift(), 10);
+    if (!count || count < 1 || count > 5) {
+        homgram.sendMessage("Использование: /repeat <1..5> <текст>", 0);
+        return;
+    }
+    var text = parts.join(" ");
+    if (!text) {
+        homgram.sendMessage("Использование: /repeat <1..5> <текст>", 0);
+        return;
+    }
+    for (var i = 0; i < count; i++) {
+        homgram.sendMessage(text, 600);
+    }
+});
+
+homgram.onOutgoingMessage(function (text) {
+    return text;
+});
