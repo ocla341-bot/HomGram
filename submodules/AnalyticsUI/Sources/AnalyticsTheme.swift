@@ -200,6 +200,7 @@ struct AnalyticsNavigationBar: View {
             .padding(.horizontal, 4.0)
         }
         .frame(height: 44.0)
+        .padding(.top, 44.0)
         .background(AnalyticsPalette.navBackground)
         .overlay(
             Rectangle()

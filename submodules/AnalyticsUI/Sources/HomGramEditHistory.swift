@@ -118,7 +118,7 @@ public struct MessageEditHistoryView: View {
                     Spacer()
                 }
                 .padding(.horizontal, 16.0)
-                .padding(.top, 6.0)
+                .padding(.top, 50.0)
                 Text("История изменений")
                     .font(.system(size: 30.0, weight: .bold))
                     .foregroundColor(AnalyticsPalette.textPrimary)

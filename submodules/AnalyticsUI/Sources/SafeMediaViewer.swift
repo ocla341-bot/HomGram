@@ -478,7 +478,7 @@ struct SafeMediaViewerRootView: View {
             .disabled(self.model.payload == nil || self.model.isSaving)
         }
         .padding(.horizontal, 16.0)
-        .padding(.top, 14.0)
+        .padding(.top, 50.0)
         .padding(.bottom, 10.0)
     }
 

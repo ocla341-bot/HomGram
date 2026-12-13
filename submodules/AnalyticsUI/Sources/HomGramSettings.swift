@@ -314,7 +314,7 @@ struct HomGramSettingsView: View {
                     Spacer()
                 }
                 .padding(.horizontal, 16.0)
-                .padding(.top, 6.0)
+                .padding(.top, 50.0)
                 ScrollView {
                     VStack(spacing: 14.0) {
                         Text("HomGram")
@@ -533,7 +533,7 @@ public struct HomGramCustomizationView: View {
                     .buttonStyle(PlainButtonStyle())
                 }
                 .padding(.horizontal, 16.0)
-                .padding(.top, 6.0)
+                .padding(.top, 50.0)
             }
         }
         .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {

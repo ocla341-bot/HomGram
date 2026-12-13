@@ -52,7 +52,7 @@ public struct HomGramPluginsView: View {
                     .buttonStyle(PlainButtonStyle())
                 }
                 .padding(.horizontal, 16.0)
-                .padding(.top, 6.0)
+                .padding(.top, 50.0)
 
                 Text("Плагины")
                     .font(.system(size: 34.0, weight: .bold))
