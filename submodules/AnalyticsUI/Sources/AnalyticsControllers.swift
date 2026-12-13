@@ -7,8 +7,21 @@ import Postbox
 import TelegramCore
 import AccountContext
 
-class AnalyticsHostingViewController<Content: View>: ViewController {
-    let host: UIHostingController<Content>
+enum HomGramLayout {
+    static var keyWindowTopInset: CGFloat {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) else {
+            return 0.0
+        }
+        return scene.windows.first(where: { $0.isKeyWindow })?.safeAreaInsets.top ?? 0.0
+    }
+
+    static func effectiveTopInset(layoutSafeTop: CGFloat, statusBarHeight: CGFloat?) -> CGFloat {
+        let candidates = [layoutSafeTop, statusBarHeight ?? 0.0, self.keyWindowTopInset, 54.0]
+        return (candidates.max() ?? 54.0) + 10.0
+    }
+}
+
+class AnalyticsHostingViewController<Content: View>: ViewController {    let host: UIHostingController<Content>
 
     init(rootView: Content) {
         self.host = UIHostingController(rootView: rootView)
@@ -53,14 +66,7 @@ class AnalyticsHostingViewController<Content: View>: ViewController {
         super.containerLayoutUpdated(layout, transition: transition)
         self.host.view.frame = CGRect(origin: CGPoint(), size: layout.size)
         var safeInsets = layout.safeInsets
-        if let statusBarHeight = layout.statusBarHeight {
-            safeInsets.top = max(safeInsets.top, statusBarHeight)
-        }
-        if safeInsets.top <= 0.0, let window = self.view.window {
-            safeInsets.top = window.safeAreaInsets.top
-        }
-        // Never let our own navigation controls sit under the clock/notch/Dynamic Island.
-        let targetTop = max(54.0, safeInsets.top)
+        let targetTop = HomGramLayout.effectiveTopInset(layoutSafeTop: layout.safeInsets.top, statusBarHeight: layout.statusBarHeight)
         let inheritedTop = self.host.view.safeAreaInsets.top
         safeInsets.top = max(0.0, targetTop - inheritedTop)
         if safeInsets.bottom <= 0.0, let window = self.view.window {

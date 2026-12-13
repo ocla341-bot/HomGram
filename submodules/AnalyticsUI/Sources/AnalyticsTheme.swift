@@ -159,12 +159,14 @@ struct AnalyticsGlassBackButton: View {
                     }
                 }
                 .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+                .contentShape(Circle())
         }
         .buttonStyle(PlainButtonStyle())
     }
 }
 
-struct AnalyticsNavigationBar: View {    let title: String
+struct AnalyticsNavigationBar: View {
+    let title: String
     let onBack: () -> Void
     var rightIcon: String? = nil
     var onRight: (() -> Void)? = nil

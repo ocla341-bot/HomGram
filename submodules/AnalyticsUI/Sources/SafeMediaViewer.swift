@@ -448,8 +448,9 @@ struct SafeMediaViewerRootView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 15.0, weight: .bold))
                     .foregroundColor(.white)
-                    .frame(width: 36.0, height: 36.0)
+                    .frame(width: 44.0, height: 44.0)
                     .background(Circle().fill(Color.white.opacity(0.12)))
+                    .contentShape(Circle())
             }
             VStack(alignment: .leading, spacing: 1.0) {
                 Text(self.title)
