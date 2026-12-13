@@ -8,7 +8,6 @@ import Display
 public struct HomGramPluginsView: View {
     @ObservedObject private var engine = HomGramPluginEngine.shared
     @Environment(\.presentationMode) private var presentationMode
-    @State private var showImporter = false
     @State private var alertText: String?
     private let onClose: (() -> Void)?
 
@@ -31,25 +30,6 @@ public struct HomGramPluginsView: View {
                 HStack {
                     AnalyticsGlassBackButton(action: { self.close() })
                     Spacer()
-                    Button(action: { self.showImporter = true }) {
-                        HStack(spacing: 6.0) {
-                            Image(systemName: "square.and.arrow.down")
-                            Text("Импорт")
-                        }
-                        .font(.system(size: 15.0, weight: .semibold))
-                        .foregroundColor(AnalyticsPalette.accent)
-                        .padding(.horizontal, 14.0)
-                        .frame(height: 44.0)
-                        .background {
-                            if #available(iOS 26.0, *) {
-                                Capsule().fill(.ultraThinMaterial)
-                            } else {
-                                Capsule().fill(AnalyticsPalette.cardTop)
-                            }
-                        }
-                        .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
-                    }
-                    .buttonStyle(PlainButtonStyle())
                 }
                 .padding(.horizontal, 16.0)
                 .padding(.top, 50.0)
@@ -70,7 +50,7 @@ public struct HomGramPluginsView: View {
                         Text("Пока нет плагинов")
                             .font(.system(size: 17.0, weight: .semibold))
                             .foregroundColor(AnalyticsPalette.textPrimary)
-                        Text("Нажми «Импорт» и выбери .hgplugin или .js из приложения «Файлы».")
+                        Text("Зажми файл .hgplugin или .js в «Файлах» и перетащи его сюда. Плагин добавится автоматически.")
                             .font(.system(size: 13.0))
                             .foregroundColor(AnalyticsPalette.textSecondary)
                             .multilineTextAlignment(.center)
@@ -127,16 +107,7 @@ public struct HomGramPluginsView: View {
                 }
             }
         }
-        .sheet(isPresented: self.$showImporter) {
-            HomGramDocumentPicker(allowedTypes: HomGramPluginsView.allowedTypes, onPick: { url in
-                self.showImporter = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    self.importPlugin(url: url)
-                }
-            }, onCancel: {
-                self.showImporter = false
-            })
-        }
+
         .alert(self.alertText ?? "", isPresented: Binding(get: {
             return self.alertText != nil
         }, set: { value in
@@ -144,6 +115,31 @@ public struct HomGramPluginsView: View {
         })) {
             Button("OK", role: .cancel) {
             }
+        }
+        .onDrop(of: [UTType.fileURL.identifier], isTargeted: nil) { providers in
+            var handled = false
+            for provider in providers {
+                guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else {
+                    continue
+                }
+                handled = true
+                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                    var url: URL?
+                    if let data = item as? Data {
+                        url = URL(dataRepresentation: data, relativeTo: nil)
+                    } else if let value = item as? URL {
+                        url = value
+                    } else if let value = item as? NSURL {
+                        url = value as URL
+                    }
+                    if let url {
+                        DispatchQueue.main.async {
+                            self.importPlugin(url: url)
+                        }
+                    }
+                }
+            }
+            return handled
         }
     }
 
@@ -162,65 +158,6 @@ public struct HomGramPluginsView: View {
         }
     }
 
-    private static var allowedTypes: [UTType] {
-        var result: [UTType] = []
-        if let hg = UTType(filenameExtension: "hgplugin") {
-            result.append(hg)
-        }
-        if let js = UTType(filenameExtension: "js") {
-            result.append(js)
-        }
-        if result.isEmpty {
-            result.append(.data)
-        }
-        return result
-    }
-}
-
-struct HomGramDocumentPicker: UIViewControllerRepresentable {
-    let allowedTypes: [UTType]
-    let onPick: (URL) -> Void
-    let onCancel: () -> Void
-
-    func makeCoordinator() -> Coordinator {
-        return Coordinator(onPick: self.onPick, onCancel: self.onCancel)
-    }
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: self.allowedTypes, asCopy: true)
-        picker.delegate = context.coordinator
-        picker.allowsMultipleSelection = false
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {
-    }
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let onPick: (URL) -> Void
-        let onCancel: () -> Void
-
-        init(onPick: @escaping (URL) -> Void, onCancel: @escaping () -> Void) {
-            self.onPick = onPick
-            self.onCancel = onCancel
-        }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard let url = urls.first else {
-                self.onCancel()
-                return
-            }
-            controller.dismiss(animated: true, completion: {
-                self.onPick(url)
-            })
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            controller.dismiss(animated: true, completion: {
-                self.onCancel()
-            })
-        }
-    }
 }
 
 final class HomGramPluginsBox {
