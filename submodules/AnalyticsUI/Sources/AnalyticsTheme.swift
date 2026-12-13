@@ -18,7 +18,10 @@ public enum AnalyticsPalette {
     public static let backgroundBottom = adaptive(light: UIColor(rgb: 0xEFEFF4), dark: UIColor(rgb: 0x17212B))
     public static let cardTop = adaptive(light: UIColor(rgb: 0xFFFFFF), dark: UIColor(rgb: 0x232E3C))
     public static let cardBottom = adaptive(light: UIColor(rgb: 0xFFFFFF), dark: UIColor(rgb: 0x232E3C))
-    public static let accent = Color(uiColor: UIColor(rgb: 0x3390EC))
+    public static var accent: Color {
+        let hex = UserDefaults.standard.string(forKey: "homgram_accent_color_hex") ?? "#3390EC"
+        return Color(uiColor: UIColor(homgramHex: hex))
+    }
     public static let accentSecondary = Color(uiColor: UIColor(rgb: 0x5EB5F7))
     public static let positive = Color(uiColor: UIColor(rgb: 0x4DCD5E))
     public static let warm = Color(uiColor: UIColor(rgb: 0xFF9F0A))
@@ -29,12 +32,22 @@ public enum AnalyticsPalette {
     public static let navBackground = adaptive(light: UIColor(rgb: 0xF7F7F7), dark: UIColor(rgb: 0x1B2733))
 
     public static let cardGradient = LinearGradient(colors: [cardTop, cardBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-    public static let accentGradient = LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)
+    public static var accentGradient: LinearGradient {
+        return LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
     public static let backgroundGradient = LinearGradient(colors: [backgroundTop, backgroundBottom], startPoint: .top, endPoint: .bottom)
 }
 
-public enum AnalyticsUIFormat {
-    public static func duration(_ value: TimeInterval?) -> String {
+extension UIColor {
+    convenience init(homgramHex: String) {
+        let cleaned = homgramHex.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+        var value: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&value)
+        self.init(red: CGFloat((value >> 16) & 0xFF) / 255.0, green: CGFloat((value >> 8) & 0xFF) / 255.0, blue: CGFloat(value & 0xFF) / 255.0, alpha: 1.0)
+    }
+}
+
+public enum AnalyticsUIFormat {    public static func duration(_ value: TimeInterval?) -> String {
         guard let value, value.isFinite, value >= 0 else {
             return "—"
         }

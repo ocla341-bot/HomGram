@@ -81,7 +81,12 @@ public final class HomGramAppearanceManager: ObservableObject {
     @Published public var bubbleRadius: Double { didSet { self.persist() } }
     @Published public var customBubbleColorEnabled: Bool { didSet { self.persist() } }
     @Published public var bubbleColorHex: String { didSet { self.persist() } }
+    @Published public var customIncomingBubbleColorEnabled: Bool { didSet { self.persist() } }
+    @Published public var incomingBubbleColorHex: String { didSet { self.persist() } }
     @Published public var bubbleOpacity: Double { didSet { self.persist() } }
+    @Published public var incomingBubbleOpacity: Double { didSet { self.persist() } }
+    @Published public var accentColorHex: String { didSet { self.persist() } }
+    @Published public var useGlassCards: Bool { didSet { self.persist() } }
     @Published public var avatarShape: String { didSet { self.persist() } }
     @Published public var hideStories: Bool { didSet { self.persist() } }
     @Published public var hideGiftButton: Bool { didSet { self.persist() } }
@@ -91,7 +96,12 @@ public final class HomGramAppearanceManager: ObservableObject {
         self.bubbleRadius = HomGramDefaults.double("homgram_bubble_radius", 16.0)
         self.customBubbleColorEnabled = HomGramDefaults.bool("homgram_custom_bubble_color", false)
         self.bubbleColorHex = HomGramDefaults.string("homgram_bubble_color_hex", "#3390EC")
+        self.customIncomingBubbleColorEnabled = HomGramDefaults.bool("homgram_custom_incoming_bubble_color", false)
+        self.incomingBubbleColorHex = HomGramDefaults.string("homgram_incoming_bubble_color_hex", "#232E3C")
         self.bubbleOpacity = HomGramDefaults.double("homgram_bubble_opacity", 1.0)
+        self.incomingBubbleOpacity = HomGramDefaults.double("homgram_incoming_bubble_opacity", 1.0)
+        self.accentColorHex = HomGramDefaults.string("homgram_accent_color_hex", "#3390EC")
+        self.useGlassCards = HomGramDefaults.bool("homgram_use_glass_cards", true)
         self.avatarShape = HomGramDefaults.string("homgram_avatar_shape", "circle")
         self.hideStories = HomGramDefaults.bool("homgram_hide_stories", false)
         self.hideGiftButton = HomGramDefaults.bool("homgram_hide_gift_button", false)
@@ -102,7 +112,12 @@ public final class HomGramAppearanceManager: ObservableObject {
         self.bubbleRadius = 16.0
         self.customBubbleColorEnabled = false
         self.bubbleColorHex = "#3390EC"
+        self.customIncomingBubbleColorEnabled = false
+        self.incomingBubbleColorHex = "#232E3C"
         self.bubbleOpacity = 1.0
+        self.incomingBubbleOpacity = 1.0
+        self.accentColorHex = "#3390EC"
+        self.useGlassCards = true
         self.avatarShape = "circle"
         self.hideStories = false
         self.hideGiftButton = false
@@ -114,7 +129,12 @@ public final class HomGramAppearanceManager: ObservableObject {
             "homgram_bubble_radius": self.bubbleRadius,
             "homgram_custom_bubble_color": self.customBubbleColorEnabled,
             "homgram_bubble_color_hex": self.bubbleColorHex,
+            "homgram_custom_incoming_bubble_color": self.customIncomingBubbleColorEnabled,
+            "homgram_incoming_bubble_color_hex": self.incomingBubbleColorHex,
             "homgram_bubble_opacity": self.bubbleOpacity,
+            "homgram_incoming_bubble_opacity": self.incomingBubbleOpacity,
+            "homgram_accent_color_hex": self.accentColorHex,
+            "homgram_use_glass_cards": self.useGlassCards,
             "homgram_avatar_shape": self.avatarShape,
             "homgram_hide_stories": self.hideStories,
             "homgram_hide_gift_button": self.hideGiftButton,
@@ -265,7 +285,13 @@ private struct HomGramCard<Content: View>: View {
             self.content
         }
         .padding(14.0)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10.0, style: .continuous))
+        .background {
+            if UserDefaults.standard.bool(forKey: "homgram_use_glass_cards") {
+                RoundedRectangle(cornerRadius: 10.0, style: .continuous).fill(.ultraThinMaterial)
+            } else {
+                RoundedRectangle(cornerRadius: 10.0, style: .continuous).fill(AnalyticsPalette.cardTop)
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 10.0, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
     }
 }
@@ -361,6 +387,10 @@ public struct HomGramCustomizationView: View {
         return Color(homgramHex: self.appearance.bubbleColorHex)
     }
 
+    private var incomingBubbleColor: Color {
+        return Color(homgramHex: self.appearance.incomingBubbleColorHex)
+    }
+
     public var body: some View {
         ZStack {
             AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
@@ -396,6 +426,24 @@ public struct HomGramCustomizationView: View {
                             }
                             Slider(value: self.$appearance.bubbleOpacity, in: 0.5 ... 1.0, step: 0.05)
                                 .accentColor(AnalyticsPalette.accent)
+                            Divider()
+                            Toggle("Кастомный цвет входящих", isOn: self.$appearance.customIncomingBubbleColorEnabled)
+                                .toggleStyle(SwitchToggleStyle(tint: AnalyticsPalette.accent))
+                            if self.appearance.customIncomingBubbleColorEnabled {
+                                ColorPicker("Цвет входящих", selection: Binding(get: {
+                                    return self.incomingBubbleColor
+                                }, set: { color in
+                                    self.appearance.incomingBubbleColorHex = color.homgramHex
+                                }), supportsOpacity: false)
+                            }
+                            HStack {
+                                Text("Прозрачность входящих")
+                                Spacer()
+                                Text("\(Int(self.appearance.incomingBubbleOpacity * 100.0))%")
+                                    .foregroundColor(AnalyticsPalette.textSecondary)
+                            }
+                            Slider(value: self.$appearance.incomingBubbleOpacity, in: 0.5 ... 1.0, step: 0.05)
+                                .accentColor(AnalyticsPalette.accent)
                         }
                         .font(.system(size: 14.0))
                         .foregroundColor(AnalyticsPalette.textPrimary)
@@ -421,6 +469,17 @@ public struct HomGramCustomizationView: View {
                                 .foregroundColor(AnalyticsPalette.textSecondary)
                             TextField("Например, HomGram", text: self.$appearance.customChatListTitle)
                                 .textFieldStyle(RoundedBorderTextFieldStyle())
+                        }
+                    }
+
+                    HomGramCard(title: "Акцент и стекло") {
+                        VStack(alignment: .leading, spacing: 10.0) {
+                            ColorPicker("Акцентный цвет интерфейса", selection: Binding(get: {
+                                return Color(homgramHex: self.appearance.accentColorHex)
+                            }, set: { color in
+                                self.appearance.accentColorHex = color.homgramHex
+                            }), supportsOpacity: false)
+                            HomGramRowToggle(title: "Стеклянные карточки", subtitle: "Liquid Glass для карточек HomGram", value: self.$appearance.useGlassCards)
                         }
                     }
 
@@ -511,7 +570,7 @@ public struct HomGramCustomizationView: View {
             .padding(.vertical, 7.0)
             .background(
                 RoundedRectangle(cornerRadius: CGFloat(self.appearance.bubbleRadius), style: .continuous)
-                    .fill(outgoing ? (self.appearance.customBubbleColorEnabled ? self.bubbleColor.opacity(self.appearance.bubbleOpacity) : AnalyticsPalette.accent.opacity(self.appearance.bubbleOpacity)) : AnalyticsPalette.cardTop)
+                    .fill(outgoing ? (self.appearance.customBubbleColorEnabled ? self.bubbleColor.opacity(self.appearance.bubbleOpacity) : AnalyticsPalette.accent.opacity(self.appearance.bubbleOpacity)) : (self.appearance.customIncomingBubbleColorEnabled ? self.incomingBubbleColor.opacity(self.appearance.incomingBubbleOpacity) : AnalyticsPalette.cardTop))
             )
             .frame(maxWidth: 220.0, alignment: outgoing ? .trailing : .leading)
     }
