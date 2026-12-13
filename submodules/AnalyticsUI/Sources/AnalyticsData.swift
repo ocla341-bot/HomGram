@@ -257,8 +257,15 @@ public enum AnalyticsData {
     /// `ManagedMessageHistoryHoles` fetch the missing older messages from the
     /// server in the background: as soon as the view reports a hole, the core
     /// fills it in batches.
-    public static func preloadHistory(context: AccountContext, peerId: PeerId, count: Int, onUpdate: @escaping (Int, Bool) -> Void) -> Disposable {
-        let key = PostboxViewKey.HistoryView(
+    /// Fetches cloud history metadata only: media resources are not downloaded.
+    public static func loadCloudHistory(context: AccountContext, peerId: PeerId, limit: Int, progress: @escaping (Int) -> Void, completion: @escaping () -> Void) -> Disposable {
+        return AnalyticsHistoryLoader.load(account: context.account, peerId: peerId, limit: limit, progress: progress).startStandalone(next: { _ in
+        }, completed: {
+            completion()
+        })
+    }
+
+    public static func preloadHistory(context: AccountContext, peerId: PeerId, count: Int, onUpdate: @escaping (Int, Bool) -> Void) -> Disposable {        let key = PostboxViewKey.HistoryView(
             peerId: peerId,
             threadId: nil,
             clipHoles: false,

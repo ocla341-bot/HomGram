@@ -66,6 +66,24 @@ final class ChatAnalyticsViewModel: ObservableObject {
             }
             preloadDisposable.dispose()
 
+            let cloudSemaphore = DispatchSemaphore(value: 0)
+            let cloudDisposable = AnalyticsData.loadCloudHistory(context: context, peerId: peerId, limit: 200000, progress: { [weak self] count in
+                DispatchQueue.main.async {
+                    if let self, count > self.progressCount {
+                        self.progressCount = count
+                    }
+                }
+            }, completion: {
+                cloudSemaphore.signal()
+            })
+            let cloudDeadline = Date().addingTimeInterval(180.0)
+            while !self.isCancelled && Date() < cloudDeadline {
+                if cloudSemaphore.wait(timeout: .now() + 0.5) == .success {
+                    break
+                }
+            }
+            cloudDisposable.dispose()
+
             let messages = AnalyticsData.loadMessages(context: context, peerId: peerId, limit: 200000, shouldCancel: { [weak self] in
                 return self?.isCancelled ?? true
             }, progress: { [weak self] count in
@@ -415,7 +433,7 @@ public struct ChatAnalyticsRootView: View {
     private func content(stats: AnalyticsChatStats) -> some View {
         ScrollView {
             VStack(spacing: 12.0) {
-                Text("Данные из локального кэша Postbox. Сообщения, которых нет на этом iPhone, не учитываются.")
+                Text("Анализ всей доступной истории: локальный кэш + облачные метаданные. Фото, видео и файлы не скачиваются.")
                     .font(.system(size: 11.0))
                     .foregroundColor(AnalyticsPalette.textSecondary)
                     .multilineTextAlignment(.center)
