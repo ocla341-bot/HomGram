@@ -151,7 +151,13 @@ struct AnalyticsGlassBackButton: View {
                 .font(.system(size: 18.0, weight: .semibold))
                 .foregroundColor(AnalyticsPalette.textPrimary)
                 .frame(width: 44.0, height: 44.0)
-                .background(.ultraThinMaterial, in: Circle())
+                .background {
+                    if #available(iOS 26.0, *) {
+                        Circle().fill(.ultraThinMaterial)
+                    } else {
+                        Circle().fill(AnalyticsPalette.cardTop)
+                    }
+                }
                 .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
         }
         .buttonStyle(PlainButtonStyle())

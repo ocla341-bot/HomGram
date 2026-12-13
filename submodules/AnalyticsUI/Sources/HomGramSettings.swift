@@ -101,7 +101,11 @@ public final class HomGramAppearanceManager: ObservableObject {
         self.bubbleOpacity = HomGramDefaults.double("homgram_bubble_opacity", 1.0)
         self.incomingBubbleOpacity = HomGramDefaults.double("homgram_incoming_bubble_opacity", 1.0)
         self.accentColorHex = HomGramDefaults.string("homgram_accent_color_hex", "#3390EC")
-        self.useGlassCards = HomGramDefaults.bool("homgram_use_glass_cards", true)
+        if #available(iOS 26.0, *) {
+            self.useGlassCards = HomGramDefaults.bool("homgram_use_glass_cards", true)
+        } else {
+            self.useGlassCards = false
+        }
         self.avatarShape = HomGramDefaults.string("homgram_avatar_shape", "circle")
         self.hideStories = HomGramDefaults.bool("homgram_hide_stories", false)
         self.hideGiftButton = HomGramDefaults.bool("homgram_hide_gift_button", false)
@@ -286,7 +290,7 @@ private struct HomGramCard<Content: View>: View {
         }
         .padding(14.0)
         .background {
-            if UserDefaults.standard.bool(forKey: "homgram_use_glass_cards") {
+            if #available(iOS 26.0, *), UserDefaults.standard.bool(forKey: "homgram_use_glass_cards") {
                 RoundedRectangle(cornerRadius: 10.0, style: .continuous).fill(.ultraThinMaterial)
             } else {
                 RoundedRectangle(cornerRadius: 10.0, style: .continuous).fill(AnalyticsPalette.cardTop)
@@ -479,7 +483,9 @@ public struct HomGramCustomizationView: View {
                             }, set: { color in
                                 self.appearance.accentColorHex = color.homgramHex
                             }), supportsOpacity: false)
-                            HomGramRowToggle(title: "Стеклянные карточки", subtitle: "Liquid Glass для карточек HomGram", value: self.$appearance.useGlassCards)
+                            if #available(iOS 26.0, *) {
+                                HomGramRowToggle(title: "Liquid Glass", subtitle: "Стеклянные карточки и панели (iOS 26+)", value: self.$appearance.useGlassCards)
+                            }
                         }
                     }
 
@@ -513,7 +519,13 @@ public struct HomGramCustomizationView: View {
                             .foregroundColor(AnalyticsPalette.accent)
                             .padding(.horizontal, 16.0)
                             .frame(height: 44.0)
-                            .background(.ultraThinMaterial, in: Capsule())
+                            .background {
+                                if #available(iOS 26.0, *) {
+                                    Capsule().fill(.ultraThinMaterial)
+                                } else {
+                                    Capsule().fill(AnalyticsPalette.cardTop)
+                                }
+                            }
                             .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
                     }
                     .buttonStyle(PlainButtonStyle())
