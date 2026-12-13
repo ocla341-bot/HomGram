@@ -26,7 +26,9 @@ import GlassBackgroundComponent
 import ChatTextInputPanelNode
 import StoryLiveChatMessageComponent
 
-private var sharedIsReduceTransparencyEnabled = UIAccessibility.isReduceTransparencyEnabled
+private var sharedIsReduceTransparencyEnabled: Bool {
+    return isReduceTransparencyEnabled()
+}
 
 private let timeoutButtonTag = GenericComponentViewTag()
 

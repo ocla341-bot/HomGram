@@ -93,7 +93,10 @@ public func isBoldTextEnabled() -> Signal<Bool, NoError> {
 }
 
 public func isReduceTransparencyEnabled() -> Bool {
-    UIAccessibility.isReduceTransparencyEnabled
+    if #available(iOS 26.0, *), let homGramGlass = UserDefaults.standard.object(forKey: "homgram_use_glass_cards") as? Bool {
+        return !homGramGlass || UIAccessibility.isReduceTransparencyEnabled
+    }
+    return UIAccessibility.isReduceTransparencyEnabled
 }
 
 /// VoiceOver: a tappable range of a text, with the value of its link attribute.

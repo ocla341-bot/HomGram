@@ -484,7 +484,7 @@ public struct HomGramCustomizationView: View {
                                 self.appearance.accentColorHex = color.homgramHex
                             }), supportsOpacity: false)
                             if #available(iOS 26.0, *) {
-                                HomGramRowToggle(title: "Liquid Glass", subtitle: "Стеклянные карточки и панели (iOS 26+)", value: self.$appearance.useGlassCards)
+                                HomGramRowToggle(title: "Liquid Glass", subtitle: "Стеклянные элементы всего Telegram (iOS 26+)", value: self.$appearance.useGlassCards)
                             }
                         }
                     }

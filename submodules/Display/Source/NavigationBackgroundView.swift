@@ -2,7 +2,9 @@ import Foundation
 import UIKit
 import AsyncDisplayKit
 
-private var sharedIsReduceTransparencyEnabled = UIAccessibility.isReduceTransparencyEnabled
+private var sharedIsReduceTransparencyEnabled: Bool {
+    return isReduceTransparencyEnabled()
+}
 
 public final class NavigationBackgroundNode: ASDisplayNode {
     private var _color: UIColor

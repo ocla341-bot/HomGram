@@ -180,7 +180,7 @@ final class ProfileGiftDropView: UIView {
     /// changes (8d review: the setting was read once, when the drop was made). A lens made later starts from the drop's
     /// last layout.
     private func updateLensPresence() {
-        let wantsLens = !self.isHidden && !self.suppressesLens && !UIAccessibility.isReduceTransparencyEnabled
+        let wantsLens = !self.isHidden && !self.suppressesLens && !isReduceTransparencyEnabled()
         if wantsLens, self.lens == nil, let lens = ProfileGiftLensLayers() {
             self.lens = lens
             // Under the body, the sticker and the front, as it was made first.
