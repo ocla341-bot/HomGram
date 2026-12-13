@@ -16,7 +16,8 @@ swift_library(
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/AvatarNode:AvatarNode",
     ],
-    sdk_frameworks = [
+    linkopts = [
+        "-framework",
         "JavaScriptCore",
     ],
     visibility = [
