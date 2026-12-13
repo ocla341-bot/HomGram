@@ -415,10 +415,16 @@ public struct ChatAnalyticsRootView: View {
     private func content(stats: AnalyticsChatStats) -> some View {
         ScrollView {
             VStack(spacing: 12.0) {
+                Text("Данные из локального кэша Postbox. Сообщения, которых нет на этом iPhone, не учитываются.")
+                    .font(.system(size: 11.0))
+                    .foregroundColor(AnalyticsPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8.0)
                 self.heroCard(stats: stats)
                 self.initiatorCard(stats: stats)
                 self.responseCard(stats: stats)
                 self.contributionCard(stats: stats)
+                self.detailsCard(stats: stats)
                 HStack(alignment: .top, spacing: 12.0) {
                     AnalyticsTopItemsCard(title: "Топ слов · вы", items: stats.me.topWords, emptyText: "Пока нет данных")
                     AnalyticsTopItemsCard(title: "Топ слов · собеседник", items: stats.peer.topWords, emptyText: "Пока нет данных")
@@ -574,6 +580,35 @@ public struct ChatAnalyticsRootView: View {
             AnalyticsBarsView(values: stats.monthlyActivity, labels: monthLabels, labelStride: 1, height: 70.0)
         }
         .analyticsCard()
+    }
+
+    private func detailsCard(stats: AnalyticsChatStats) -> some View {
+        let totalWords = stats.me.wordCount + stats.peer.wordCount
+        let totalCharacters = stats.me.characterCount + stats.peer.characterCount
+        let totalMedia = stats.me.mediaCount + stats.peer.mediaCount
+        return VStack(alignment: .leading, spacing: 10.0) {
+            AnalyticsCardHeader(title: "Подробная статистика", subtitle: "По всем сообщениям в локальном кэше")
+            self.detailRow(title: "Слов всего", value: AnalyticsUIFormat.number(totalWords))
+            self.detailRow(title: "Символов всего", value: AnalyticsUIFormat.number(totalCharacters))
+            self.detailRow(title: "Медиафайлов", value: AnalyticsUIFormat.number(totalMedia))
+            self.detailRow(title: "Средняя длина", value: String(format: "%.0f симв.", stats.totalMessages > 0 ? Double(totalCharacters) / Double(stats.totalMessages) : 0.0))
+            self.detailRow(title: "Сообщений в день", value: String(format: "%.1f", stats.averageMessagesPerDay))
+            self.detailRow(title: "Активных дней", value: AnalyticsUIFormat.number(stats.activeDays))
+            self.detailRow(title: "Первое сообщение", value: AnalyticsUIFormat.date(stats.firstMessageDate))
+        }
+        .analyticsCard()
+    }
+
+    private func detailRow(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 14.0))
+                .foregroundColor(AnalyticsPalette.textPrimary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 14.0, weight: .semibold))
+                .foregroundColor(AnalyticsPalette.textSecondary)
+        }
     }
 
     private func recordsCard(stats: AnalyticsChatStats) -> some View {

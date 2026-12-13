@@ -127,6 +127,9 @@ func _internal_stopIncomingTypingDraft(postbox: Postbox, network: Network, peerI
         if topMessageId != nil {
             flags |= 1 << 0
         }
+        if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_hide_typing") {
+            return .complete()
+        }
         return network.request(Api.functions.messages.setTyping(flags: flags, peer: inputPeer, topMsgId: topMessageId, action: .sendMessageStopDraftAction(.init(randomId: randomId))))
         |> `catch` { _ -> Signal<Api.Bool, NoError> in
             return .single(.boolFalse)

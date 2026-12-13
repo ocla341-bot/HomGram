@@ -48,32 +48,32 @@ struct AnalyticsChatRow: View {
     var body: some View {
         Button(action: self.action) {
             HStack(spacing: 12) {
-                AnalyticsAvatarView(context: self.context, peerId: self.chat.peerId, representation: self.chat.avatarRepresentation, title: self.chat.title, size: 46.0)
-                VStack(alignment: .leading, spacing: 2) {
+                AnalyticsAvatarView(context: self.context, peerId: self.chat.peerId, representation: self.chat.avatarRepresentation, title: self.chat.title, size: 52.0)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(self.chat.title)
-                        .font(.system(size: 16.0, weight: .semibold))
+                        .font(.system(size: 17.0, weight: .semibold))
                         .foregroundColor(AnalyticsPalette.textPrimary)
                         .lineLimit(1)
                     Text(self.summary ?? self.chat.subtitle)
-                        .font(.system(size: 13.0))
+                        .font(.system(size: 14.0))
                         .foregroundColor(AnalyticsPalette.textSecondary)
                         .lineLimit(1)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12.0, weight: .semibold))
+                    .font(.system(size: 13.0, weight: .semibold))
                     .foregroundColor(AnalyticsPalette.textSecondary.opacity(0.6))
             }
             .padding(.horizontal, 16.0)
-            .padding(.vertical, 10.0)
+            .padding(.vertical, 8.0)
             .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 10.0)
-                    .fill(AnalyticsPalette.cardGradient)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10.0)
-                            .stroke(AnalyticsPalette.separator.opacity(0.6), lineWidth: 0.5)
-                    )
+            .background(AnalyticsPalette.backgroundTop)
+            .overlay(
+                Rectangle()
+                    .fill(AnalyticsPalette.separator.opacity(0.6))
+                    .frame(height: 0.5)
+                    .padding(.leading, 80.0),
+                alignment: .bottom
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -142,16 +142,15 @@ public struct AnalyticsChatsRootView: View {
                     Spacer()
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 8.0) {
+                        LazyVStack(spacing: 0.0) {
                             ForEach(self.filteredItems, id: \.id) { chat in
                                 AnalyticsChatRow(context: self.context, chat: chat, summary: self.model.summaries[chat.id], action: {
                                     self.onSelect(chat.peerId, chat.title)
                                 })
                             }
                         }
-                        .padding(.horizontal, 14.0)
-                        .padding(.top, 10.0)
-                        .padding(.bottom, 30.0)
+                        .padding(.top, 0.0)
+                        .padding(.bottom, 20.0)
                     }
                 }
             }
