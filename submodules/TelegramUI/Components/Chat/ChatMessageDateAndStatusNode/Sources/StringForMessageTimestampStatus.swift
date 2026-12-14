@@ -269,5 +269,9 @@ public func stringForMessageTimestampStatus(
             dateText += " 🗑"
         }
     }
+    let viewOnceKey = "\(message.id.peerId.toInt64()):\(message.id.id)"
+    if (UserDefaults.standard.stringArray(forKey: "homgram_view_once_kept") ?? []).contains(viewOnceKey) {
+        dateText += " 🔥"
+    }
     return dateText
 }

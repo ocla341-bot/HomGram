@@ -3090,6 +3090,16 @@ final class PostboxImpl {
     }
     
     fileprivate func deleteMessages(_ messageIds: [MessageId], forEachMedia: ((Media) -> Void)?) {
+        var messageIds = messageIds
+        let keptViewOnce = Set(UserDefaults.standard.stringArray(forKey: "homgram_view_once_kept") ?? [])
+        if !keptViewOnce.isEmpty {
+            messageIds = messageIds.filter { messageId in
+                return !keptViewOnce.contains("\(messageId.peerId.toInt64()):\(messageId.id)")
+            }
+            if messageIds.isEmpty {
+                return
+            }
+        }
         if UserDefaults.standard.bool(forKey: "homgram_save_deleted") {
             var keys = Set(UserDefaults.standard.stringArray(forKey: "homgram_deleted_keys") ?? [])
             for messageId in messageIds {

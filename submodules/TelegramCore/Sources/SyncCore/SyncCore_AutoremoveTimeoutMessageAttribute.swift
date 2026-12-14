@@ -162,7 +162,7 @@ public extension Message {
         for attribute in self.attributes {
             if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
                 if attribute.timeout == viewOnceTimeout {
-                    return attribute.timeout
+                    continue
                 }
                 if let timeoutValue = timeout {
                     timeout = min(timeoutValue, attribute.timeout)
@@ -171,7 +171,7 @@ public extension Message {
                 }
             } else if let attribute = attribute as? AutoclearTimeoutMessageAttribute {
                 if attribute.timeout == viewOnceTimeout {
-                    return attribute.timeout
+                    continue
                 }
                 if let timeoutValue = timeout {
                     timeout = min(timeoutValue, attribute.timeout)
@@ -210,10 +210,16 @@ public extension Message {
     var hasMediaViewTimer: Bool {
         for attribute in self.attributes {
             if let attribute = attribute as? AutoremoveTimeoutMessageAttribute {
+                if attribute.timeout == viewOnceTimeout {
+                    continue
+                }
                 if isMediaViewTimer(timeout: attribute.timeout, countdownBeginTime: attribute.countdownBeginTime, media: self.media) {
                     return true
                 }
-            } else if attribute is AutoclearTimeoutMessageAttribute {
+            } else if let attribute = attribute as? AutoclearTimeoutMessageAttribute {
+                if attribute.timeout == viewOnceTimeout {
+                    continue
+                }
                 return true
             }
         }

@@ -1044,11 +1044,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         if !displayVoiceMessageDiscardAlert() {
                             return false
                         }
-                        
-                        if (file.isVoice || file.isInstantVideo) && message.minAutoremoveOrClearTimeout == viewOnceTimeout {
-                            self.openViewOnceMediaMessage(EngineMessage(message))
-                            return false
-                        }
                     } else if file.isVideo {
                         if !displayVoiceMessageDiscardAlert() {
                             return false
@@ -1667,6 +1662,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if reportsOpen, let kind = newsOpenMediaKind(EngineMessage(message)) {
                 begun = self.chatDisplayNode.historyNode.beginFeedVisitAction(.openMedia(kind), messageId: message.id)
             }
+            
+            self.homGramPrepareViewOnce(message)
             
             let openChatMessageParams = OpenChatMessageParams(
                 context: context,
