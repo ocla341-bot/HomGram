@@ -9,6 +9,7 @@ public struct HomGramPluginsView: View {
     @ObservedObject private var engine = HomGramPluginEngine.shared
     @Environment(\.presentationMode) private var presentationMode
     @State private var alertText: String?
+    @State private var isDropTargeted = false
     private let onClose: (() -> Void)?
 
     public init(onClose: (() -> Void)? = nil) {
@@ -104,6 +105,7 @@ public struct HomGramPluginsView: View {
                         }
                     }
                     .listStyle(PlainListStyle())
+                    .frame(maxHeight: .infinity)
                 }
             }
         }
@@ -116,7 +118,7 @@ public struct HomGramPluginsView: View {
             Button("OK", role: .cancel) {
             }
         }
-        .onDrop(of: [UTType.item.identifier, UTType.data.identifier, UTType.content.identifier, UTType.fileURL.identifier], isTargeted: nil) { providers in
+        .onDrop(of: [UTType.item.identifier, UTType.data.identifier, UTType.content.identifier, UTType.fileURL.identifier], isTargeted: self.$isDropTargeted) { providers in
             var handled = false
             for provider in providers {
                 guard provider.hasItemConformingToTypeIdentifier(UTType.item.identifier) || provider.hasItemConformingToTypeIdentifier(UTType.data.identifier) else {
@@ -162,6 +164,9 @@ public struct HomGramPluginsView: View {
             self.alertText = "Плагин успешно импортирован"
         } catch {
             self.alertText = error.localizedDescription
+        }
+        DispatchQueue.main.async {
+            self.isDropTargeted = false
         }
     }
 

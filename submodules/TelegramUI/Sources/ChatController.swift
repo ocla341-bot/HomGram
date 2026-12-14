@@ -831,11 +831,17 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         
         super.init(context: context, navigationBarPresentationData: navigationBarPresentationData)
         
-        HomGramPluginEngine.shared.sendMessageHandler = { [weak self] text in
+        HomGramPluginEngine.shared.sendRequestHandler = { [weak self] request in
             guard let self, let peerId = self.chatLocation.peerId else {
                 return
             }
-            let _ = enqueueMessages(account: self.context.account, peerId: peerId, messages: [.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).startStandalone()
+            let replyTo = request.replyToMessageId.map { id in
+                return EngineMessageReplySubject(messageId: MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: id), quote: nil, innerSubject: nil)
+            }
+            let _ = enqueueMessages(account: self.context.account, peerId: peerId, messages: [.message(text: request.text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: nil, replyToMessageId: replyTo, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).startStandalone()
+        }
+        if let peerId = chatLocation.peerId {
+            HomGramPluginEngine.shared.setCurrentChat(HomGramChatInfo(chatId: peerId.toInt64(), title: "", isGroup: peerId.namespace == Namespaces.Peer.CloudGroup, isChannel: peerId.namespace == Namespaces.Peer.CloudChannel, myUserId: context.account.peerId.toInt64()))
         }
         HomGramPluginEngine.shared.toastHandler = { [weak self] text in
             guard let self else {

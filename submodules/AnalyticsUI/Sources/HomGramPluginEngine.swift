@@ -23,6 +23,36 @@ public struct HomGramPlugin: Codable, Identifiable, Equatable {
     }
 }
 
+public struct HomGramChatInfo {
+    public var chatId: Int64
+    public var title: String
+    public var isGroup: Bool
+    public var isChannel: Bool
+    public var myUserId: Int64
+
+    public init(chatId: Int64 = 0, title: String = "", isGroup: Bool = false, isChannel: Bool = false, myUserId: Int64 = 0) {
+        self.chatId = chatId
+        self.title = title
+        self.isGroup = isGroup
+        self.isChannel = isChannel
+        self.myUserId = myUserId
+    }
+}
+
+public struct HomGramOutgoingRequest {
+    public var text: String
+    public var chatId: Int64?
+    public var replyToMessageId: Int32?
+    public var parseMode: String?
+
+    public init(text: String, chatId: Int64? = nil, replyToMessageId: Int32? = nil, parseMode: String? = nil) {
+        self.text = text
+        self.chatId = chatId
+        self.replyToMessageId = replyToMessageId
+        self.parseMode = parseMode
+    }
+}
+
 public final class HomGramPluginEngine: ObservableObject {
     public static let shared = HomGramPluginEngine()
 
@@ -31,11 +61,14 @@ public final class HomGramPluginEngine: ObservableObject {
     @Published public private(set) var plugins: [HomGramPlugin] = []
 
     public var sendMessageHandler: ((String) -> Void)?
+    public var sendRequestHandler: ((HomGramOutgoingRequest) -> Void)?
     public var toastHandler: ((String) -> Void)?
+    public var currentChatInfo = HomGramChatInfo()
 
     private var contexts: [String: JSContext] = [:]
     private var commandHandlers: [String: [String: JSValue]] = [:]
     private var outgoingHandlers: [String: [JSValue]] = [:]
+    private var incomingHandlers: [String: [JSValue]] = [:]
     private var sentThisCommand = 0
     private var lastSentAt = Date.distantPast
     private let stateFileName = "homgram_plugins.json"
@@ -92,6 +125,7 @@ public final class HomGramPluginEngine: ObservableObject {
         self.contexts.removeAll()
         self.commandHandlers.removeAll()
         self.outgoingHandlers.removeAll()
+        self.incomingHandlers.removeAll()
         for plugin in self.plugins where plugin.isEnabled {
             self.loadContext(plugin: plugin)
         }
@@ -142,8 +176,33 @@ public final class HomGramPluginEngine: ObservableObject {
         }
         api.setObject(onOutgoing, forKeyedSubscript: "onOutgoingMessage" as NSString)
 
-        let send: @convention(block) (String, Double) -> Void = { [weak self] text, delay in
-            self?.sendMessage(text: text, delayMs: delay)
+        let onIncoming: @convention(block) (JSValue) -> Void = { [weak self] callback in
+            self?.incomingHandlers[pluginId, default: []].append(callback)
+        }
+        api.setObject(onIncoming, forKeyedSubscript: "onIncomingMessage" as NSString)
+
+        let send: @convention(block) (String, JSValue?) -> Void = { [weak self] text, options in
+            var delayMs = 0.0
+            var request = HomGramOutgoingRequest(text: text)
+            if let options {
+                if options.isNumber {
+                    delayMs = options.toDouble()
+                } else if options.isObject {
+                    if let chatId = options.objectForKeyedSubscript("chatId"), chatId.isNumber {
+                        request.chatId = Int64(chatId.toDouble())
+                    }
+                    if let replyTo = options.objectForKeyedSubscript("replyToMessageId"), replyTo.isNumber {
+                        request.replyToMessageId = Int32(replyTo.toDouble())
+                    }
+                    if let parseMode = options.objectForKeyedSubscript("parseMode")?.toString() {
+                        request.parseMode = parseMode
+                    }
+                    if let delay = options.objectForKeyedSubscript("delayMs"), delay.isNumber {
+                        delayMs = delay.toDouble()
+                    }
+                }
+            }
+            self?.send(request: request, delayMs: delayMs)
         }
         api.setObject(send, forKeyedSubscript: "sendMessage" as NSString)
 
@@ -153,6 +212,63 @@ public final class HomGramPluginEngine: ObservableObject {
             }
         }
         api.setObject(toast, forKeyedSubscript: "toast" as NSString)
+
+        let getChatInfo: @convention(block) () -> JSValue? = { [weak self, weak context] in
+            guard let self, let context else {
+                return nil
+            }
+            let value = JSValue(newObjectIn: context)
+            value?.setObject(self.currentChatInfo.chatId, forKeyedSubscript: "chatId" as NSString)
+            value?.setObject(self.currentChatInfo.title, forKeyedSubscript: "title" as NSString)
+            value?.setObject(self.currentChatInfo.isGroup, forKeyedSubscript: "isGroup" as NSString)
+            value?.setObject(self.currentChatInfo.isChannel, forKeyedSubscript: "isChannel" as NSString)
+            value?.setObject(self.currentChatInfo.myUserId, forKeyedSubscript: "myUserId" as NSString)
+            return value
+        }
+        api.setObject(getChatInfo, forKeyedSubscript: "getChatInfo" as NSString)
+
+        let fetch: @convention(block) (String, JSValue?, JSValue) -> Void = { [weak self] urlString, options, callback in
+            guard let self, let url = URL(string: urlString), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+                DispatchQueue.main.async {
+                    let value = JSValue(newObjectIn: callback.context)
+                    value?.setObject("Некорректный URL", forKeyedSubscript: "error" as NSString)
+                    callback.call(withArguments: value.map { [$0] } ?? [])
+                }
+                return
+            }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20.0
+            if let options, options.isObject {
+                if let method = options.objectForKeyedSubscript("method")?.toString() {
+                    request.httpMethod = method.uppercased()
+                }
+                if let body = options.objectForKeyedSubscript("body")?.toString() {
+                    request.httpBody = body.data(using: .utf8)
+                }
+                if let headers = options.objectForKeyedSubscript("headers")?.toDictionary() as? [String: String] {
+                    for (key, value) in headers {
+                        request.setValue(value, forHTTPHeaderField: key)
+                    }
+                }
+            }
+            URLSession.shared.dataTask(with: request) { data, response, error in
+                DispatchQueue.main.async {
+                    let value = JSValue(newObjectIn: callback.context)
+                    if let error {
+                        value?.setObject(error.localizedDescription, forKeyedSubscript: "error" as NSString)
+                    } else {
+                        if let http = response as? HTTPURLResponse {
+                            value?.setObject(http.statusCode, forKeyedSubscript: "status" as NSString)
+                        }
+                        if let data, let body = String(data: data, encoding: .utf8) {
+                            value?.setObject(body, forKeyedSubscript: "body" as NSString)
+                        }
+                    }
+                    callback.call(withArguments: value.map { [$0] } ?? [])
+                }
+            }.resume()
+        }
+        api.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
 
         let storage = JSValue(newObjectIn: context)!
         let get: @convention(block) (String) -> String? = { key in
@@ -195,8 +311,15 @@ public final class HomGramPluginEngine: ObservableObject {
             throw NSError(domain: "HomGramPluginEngine", code: 1, userInfo: [NSLocalizedDescriptionKey: "Поддерживаются только .hgplugin и .js"])
         }
         self.ensureDirectory()
-        let fileName = url.lastPathComponent
-        let destination = self.directoryUrl.appendingPathComponent(fileName)
+        let originalName = url.lastPathComponent
+        var fileName = originalName
+        var destination = self.directoryUrl.appendingPathComponent(fileName)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            let base = url.deletingPathExtension().lastPathComponent
+            let suffix = Int(Date().timeIntervalSince1970)
+            fileName = "\(base)_\(suffix).\(ext)"
+            destination = self.directoryUrl.appendingPathComponent(fileName)
+        }
         if FileManager.default.fileExists(atPath: destination.path) {
             try FileManager.default.removeItem(at: destination)
         }
@@ -232,11 +355,34 @@ public final class HomGramPluginEngine: ObservableObject {
                 let contextObject = JSValue(newObjectIn: jsContext)!
                 contextObject.setObject(command, forKeyedSubscript: "command" as NSString)
                 contextObject.setObject(arguments, forKeyedSubscript: "arguments" as NSString)
+                contextObject.setObject(self.currentChatInfo.chatId, forKeyedSubscript: "chatId" as NSString)
+                contextObject.setObject(self.currentChatInfo.myUserId, forKeyedSubscript: "myUserId" as NSString)
+                contextObject.setObject(0, forKeyedSubscript: "replyToMessageId" as NSString)
                 handler.call(withArguments: [arguments, contextObject])
                 return true
             }
         }
         return false
+    }
+
+    public func setCurrentChat(_ info: HomGramChatInfo) {
+        self.currentChatInfo = info
+    }
+
+    public func processIncomingMessage(id: Int32, text: String, senderId: Int64, senderName: String, chatId: Int64, isOutgoing: Bool) {
+        for plugin in self.plugins where plugin.isEnabled {
+            for handler in self.incomingHandlers[plugin.id] ?? [] {
+                guard let jsContext = self.contexts[plugin.id] else { continue }
+                let value = JSValue(newObjectIn: jsContext)
+                value?.setObject(id, forKeyedSubscript: "id" as NSString)
+                value?.setObject(text, forKeyedSubscript: "text" as NSString)
+                value?.setObject(senderId, forKeyedSubscript: "senderId" as NSString)
+                value?.setObject(senderName, forKeyedSubscript: "senderName" as NSString)
+                value?.setObject(chatId, forKeyedSubscript: "chatId" as NSString)
+                value?.setObject(isOutgoing, forKeyedSubscript: "isOutgoing" as NSString)
+                _ = handler.call(withArguments: value.map { [$0] } ?? [])
+            }
+        }
     }
 
     public func processOutgoingText(_ text: String) -> String {
@@ -252,7 +398,11 @@ public final class HomGramPluginEngine: ObservableObject {
     }
 
     public func sendMessage(text: String, delayMs: Double) {
-        guard self.sentThisCommand < 10 else {
+        self.send(request: HomGramOutgoingRequest(text: text), delayMs: delayMs)
+    }
+
+    public func send(request: HomGramOutgoingRequest, delayMs: Double) {
+        guard self.sentThisCommand < 15 else {
             return
         }
         self.sentThisCommand += 1
@@ -261,7 +411,14 @@ public final class HomGramPluginEngine: ObservableObject {
         let earliest = max(now.addingTimeInterval(delay), self.lastSentAt.addingTimeInterval(0.4))
         self.lastSentAt = earliest
         DispatchQueue.main.asyncAfter(deadline: .now() + earliest.timeIntervalSinceNow) { [weak self] in
-            self?.sendMessageHandler?(text)
+            guard let self else {
+                return
+            }
+            if let handler = self.sendRequestHandler {
+                handler(request)
+            } else {
+                self.sendMessageHandler?(request.text)
+            }
         }
     }
 }
