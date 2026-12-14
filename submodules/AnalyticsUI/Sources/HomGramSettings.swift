@@ -303,7 +303,14 @@ private struct HomGramCard<Content: View>: View {
 
 struct HomGramSettingsView: View {
     let onClose: () -> Void
+    let context: AccountContext?
     @StateObject private var settings = HomGramSettingsStore.shared
+    @State private var builtinProxy = UserDefaults.standard.bool(forKey: "homgram_builtin_proxy")
+
+    init(context: AccountContext? = nil, onClose: @escaping () -> Void) {
+        self.context = context
+        self.onClose = onClose
+    }
 
     var body: some View {
         ZStack {
@@ -322,6 +329,17 @@ struct HomGramSettingsView: View {
                             .foregroundColor(AnalyticsPalette.textPrimary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4.0)
+
+                        HomGramCard(title: "Обход") {
+                            HomGramRowToggle(title: "Встроенный мост HomGram (без VPN)", subtitle: "Скрытый MTProto-прокси для обхода блокировок", value: Binding(get: {
+                                return self.builtinProxy
+                            }, set: { value in
+                                self.builtinProxy = value
+                                if let context = self.context {
+                                    HomGramBuiltinProxy.setEnabled(value, context: context)
+                                }
+                            }))
+                        }
 
                         HomGramCard(title: "Режим призрака") {
                             HomGramRowToggle(title: "Режим призрака", subtitle: "Общий переключатель для всех функций ниже", value: self.$settings.ghostEnabled)
@@ -637,11 +655,13 @@ final class HomGramSettingsBox {
 
 final class HomGramSettingsViewController: AnalyticsHostingViewController<HomGramSettingsView> {
     private let box: HomGramSettingsBox
+    private let context: AccountContext
 
     init(context: AccountContext) {
         let box = HomGramSettingsBox()
         self.box = box
-        super.init(rootView: HomGramSettingsView(onClose: {
+        self.context = context
+        super.init(rootView: HomGramSettingsView(context: context, onClose: {
             box.controller?.navigationController?.popViewController(animated: true)
         }))
         box.controller = self
@@ -649,6 +669,11 @@ final class HomGramSettingsViewController: AnalyticsHostingViewController<HomGra
 
     required init(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        HomGramBuiltinProxy.applyIfNeeded(context: self.context)
     }
 }
 

@@ -260,10 +260,15 @@ private func proxySettingsControllerEntries(theme: PresentationTheme, strings: P
     entries.append(.addServer(theme, strings.SocksProxySetup_AddProxy, state.editing))
     var index = 0
     var existingServers = Set<ProxyServerSettings>()
+    var hasVisibleServers = false
     for server in proxySettings.servers {
+        if server.host == "13.141.37.24" {
+            continue
+        }
         if !existingServers.insert(server).inserted {
             continue
         }
+        hasVisibleServers = true
         let status: ProxyServerStatus = statuses[server] ?? .checking
         let displayStatus: DisplayProxyServerStatus
         if proxySettings.enabled && server == proxySettings.activeServer {
@@ -313,7 +318,7 @@ private func proxySettingsControllerEntries(theme: PresentationTheme, strings: P
         entries.append(.server(index, theme, strings, server, server == proxySettings.activeServer, displayStatus, ProxySettingsServerItemEditing(editable: true, editing: state.editing, revealed: state.revealedServer == server), proxySettings.enabled))
         index += 1
     }
-    if !existingServers.isEmpty {
+    if hasVisibleServers {
         entries.append(.shareProxyList(theme, strings.SocksProxySetup_ShareProxyList))
     }
     
