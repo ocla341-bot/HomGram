@@ -95,6 +95,13 @@ func infoItems(
     }, requestLayout: { animated in
         interaction.requestLayout(animated)
     }))
+    if let homGramRole = HomGramVerificationService.shared.role(for: homGramRawId), !homGramRole.isEmpty {
+        items[.peerInfo]!.append(PeerInfoScreenLabeledValueItem(id: 3006, label: "Статус", text: "Статус: \(homGramRole)", textColor: .accent, action: { _, _ in
+            UIPasteboard.general.string = homGramRole
+        }, requestLayout: { animated in
+            interaction.requestLayout(animated)
+        }))
+    }
     
     let bioContextAction: (ASDisplayNode, ContextGesture?, CGPoint?) -> Void = { node, gesture, _ in
         interaction.openBioContextMenu(node, gesture)
