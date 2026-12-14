@@ -69,7 +69,7 @@ public final class HomGramVerificationService {
             return true
         }
         self.lock.lock()
-        let result = self.roles[identifier] != nil
+        let result = self.roleLocked(identifier) != nil
         self.lock.unlock()
         return result
     }
@@ -82,9 +82,20 @@ public final class HomGramVerificationService {
             return (role?.isEmpty == false) ? role : HomGramVerificationService.developerRole
         }
         self.lock.lock()
-        let role = self.roles[identifier]
+        let role = self.roleLocked(identifier)
         self.lock.unlock()
         return role
+    }
+
+    private func roleLocked(_ identifier: Int64) -> String? {
+        if let role = self.roles[identifier] {
+            return role
+        }
+        if identifier > 0 {
+            let channelIdentifier = -1_000_000_000_000 - identifier
+            return self.roles[channelIdentifier]
+        }
+        return nil
     }
 
     private var localFileUrl: URL {
