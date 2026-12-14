@@ -21,9 +21,8 @@ permissions:
 
 jobs:
   build:
-    # macos-26 is the only hosted image whose macOS SDK matches its Xcode tools; macos-15's
-    # Xcode 26 builds host tools for macOS 26 that cannot run on macOS 15.
-    runs-on: macos-26
+    # Xcode 16.4 on macOS 15: host tools are built for macOS 15 and run there.
+    runs-on: macos-15
     timeout-minutes: 90
 
     steps:
@@ -65,7 +64,7 @@ jobs:
         run: |
           set -x
           ls -d /Applications/Xcode*.app || true
-          XCODE_PATH=$(/usr/bin/python3 -c 'import glob,os,re;c=[p for p in glob.glob("/Applications/Xcode*.app") if not os.path.islink(p)];c.sort(key=lambda p:tuple(int(x) for x in (re.findall(r"Xcode_?(\d+(?:\.\d+)*)",p) or ["0"])[0].split(".")));print(c[-1] if c else "")')
+          XCODE_PATH="/Applications/Xcode_16.4.app"
           if [ -z "$XCODE_PATH" ]; then
             echo "No Xcode found"
             exit 1
