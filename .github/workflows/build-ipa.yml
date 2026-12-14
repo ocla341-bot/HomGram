@@ -22,7 +22,7 @@ permissions:
 jobs:
   build:
     # Xcode 16.4 on macOS 15: host tools are built for macOS 15 and run there.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 90
 
     steps:
