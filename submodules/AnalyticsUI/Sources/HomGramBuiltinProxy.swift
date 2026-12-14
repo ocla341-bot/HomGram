@@ -6,8 +6,8 @@ import AccountContext
 /// proxy list never shows or shares it; only `activeServer` points at it.
 public enum HomGramBuiltinProxy {
     public static let host = "13.141.37.24"
-    public static let port: Int32 = 443
-    public static let secretHex = "ee415227fbf48cc1be326e36cda9d47116636c6f7564666c6172652e636f6d"
+    public static let port: Int32 = 8443
+    public static let secretHex = "eee605c2a2a405c9cb83e3fd8823f5c6b379616e6465782e7275"
 
     public static var isEnabled: Bool {
         return UserDefaults.standard.bool(forKey: "homgram_builtin_proxy")
