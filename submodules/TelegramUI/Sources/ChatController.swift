@@ -9275,10 +9275,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 |> deliverOnMainQueue).startStandalone(next: { [weak self] messageIds in
                     let ghostDontRead = UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read")
                     let readOnSend = UserDefaults.standard.bool(forKey: "homgram_ghost_read_on_send")
-                    if let strongSelf = self, ghostDontRead || readOnSend, let sentId = messageIds.compactMap({ $0 }).last {
+                    if let strongSelf = self, ghostDontRead || readOnSend {
                         UserDefaults.standard.set("\(peerId.toInt64())", forKey: "homgram_auto_read_peer")
-                        let _ = strongSelf.context.engine.messages.applyMaxReadMessageIdInteractively(messageId: sentId).startStandalone(next: { _ in
-                        })
+                        let _ = homGramForceReadChat(account: strongSelf.context.account, peerId: peerId).startStandalone()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) {
                             if UserDefaults.standard.string(forKey: "homgram_auto_read_peer") == "\(peerId.toInt64())" {
                                 UserDefaults.standard.removeObject(forKey: "homgram_auto_read_peer")

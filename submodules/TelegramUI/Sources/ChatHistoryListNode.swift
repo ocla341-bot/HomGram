@@ -2878,6 +2878,12 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             if !canRead {
                 return
             }
+            if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read") {
+                let autoReadPeer = UserDefaults.standard.string(forKey: "homgram_auto_read_peer")
+                if autoReadPeer != "\(messageIndex.id.peerId.toInt64())" {
+                    return
+                }
+            }
             
             var apply = false
             let _ = previousMaxIncomingMessageIndexByNamespace.modify { dict in
