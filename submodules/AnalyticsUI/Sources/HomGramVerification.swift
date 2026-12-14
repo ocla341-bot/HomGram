@@ -88,14 +88,35 @@ public final class HomGramVerificationService {
     }
 
     private func roleLocked(_ identifier: Int64) -> String? {
-        if let role = self.roles[identifier] {
-            return role
+        let normalized = HomGramVerificationService.normalizedIdentifier(identifier)
+        return self.roles[normalized]
+    }
+
+    /// Telegram displays channels as `-100<raw>`; Postbox stores the same
+    /// channel as the positive raw id. Negative group ids also lose their minus.
+    private static func normalizedIdentifier(_ value: String) -> Int64? {
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("-") {
+            text.removeFirst()
+            if text.hasPrefix("100") && text.count > 3 {
+                text.removeFirst(3)
+            }
         }
-        if identifier > 0 {
-            let channelIdentifier = -1_000_000_000_000 - identifier
-            return self.roles[channelIdentifier]
+        return Int64(text)
+    }
+
+    private static func normalizedIdentifier(_ value: Int64) -> Int64 {
+        guard value < 0 else {
+            return value
         }
-        return nil
+        var text = String(value)
+        if text.hasPrefix("-") {
+            text.removeFirst()
+            if text.hasPrefix("100") && text.count > 3 {
+                text.removeFirst(3)
+            }
+        }
+        return Int64(text) ?? value
     }
 
     private var localFileUrl: URL {
@@ -112,7 +133,7 @@ public final class HomGramVerificationService {
         var loaded: [Int64: String] = [:]
         if let data = try? Data(contentsOf: self.localFileUrl), let entries = try? JSONDecoder().decode([HomGramVerifiedEntry].self, from: data) {
             for entry in entries {
-                if let identifier = Int64(entry.id) {
+                if let identifier = HomGramVerificationService.normalizedIdentifier(entry.id) {
                     loaded[identifier] = entry.who
                 }
             }
@@ -148,7 +169,7 @@ public final class HomGramVerificationService {
             }
             var loaded: [Int64: String] = [:]
             for entry in entries {
-                if let identifier = Int64(entry.id) {
+                if let identifier = HomGramVerificationService.normalizedIdentifier(entry.id) {
                     loaded[identifier] = entry.who
                 }
             }
