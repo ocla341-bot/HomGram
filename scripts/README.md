@@ -5,13 +5,17 @@
 ## 1. Подготовка Codemagic
 
 1. Зайди в Codemagic и добавь репозиторий `HomGram` (нужен доступ к GitHub).
-2. Открой приложение → **Environment variables** и добавь две secure-переменные:
+2. Открой приложение → **Environment variables** и добавь две secure-переменные с **точными** именами:
    - `TELEGRAM_API_ID`
    - `TELEGRAM_API_HASH`
 
+   Обе переменные должны быть добавлены в **Codemagic UI → Environment variables** и помечены как **secure**; имена должны совпадать ровно (`TELEGRAM_API_ID`, `TELEGRAM_API_HASH`), иначе шаг `Inject Telegram API credentials` получит пустые значения.
+
    Значения бери из `build-system/telegram-analytics-configuration.json` (личные ключи API Telegram). В YAML они не записываются.
 
-3. Убедись, что машина `mac_mini_m2` доступна и на образе есть **Xcode 16.4**. Workflow выбирает его через `xcode: 16.4`; в шаге также есть `xcode-select -s /Applications/Xcode_16.4.app` и проверка версии.
+3. Убедись, что машина `mac_mini_m2` доступна и на образе есть **Xcode 16.4**. Workflow выбирает его через `xcode: 16.4`; ручной `xcode-select` не используется, шаг только показывает версию Xcode/SDK.
+
+`max_build_duration` выставлен в **240 минут**. На бесплатном тарифе Codemagic может ограничить длительность сборки (обычно 120 минут); если лимит ниже — уменьши `max_build_duration`, но тогда первая сборка без прогретого Bazel-кэша может не успеть.
 
 ## 2. app_id и workflow_id
 
