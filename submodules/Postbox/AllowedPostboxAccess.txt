@@ -17,7 +17,6 @@ submodules/AccountContext/Sources/UniversalVideoNode.swift
 submodules/AccountUtils/Sources/AccountUtils.swift
 submodules/ActionSheetPeerItem/Sources/ActionSheetPeerItem.swift
 submodules/AnalyticsUI/Sources/AnalyticsData.swift
-submodules/AnalyticsUI/Sources/SafeMediaViewer.swift
 submodules/AnalyticsUI/Sources/TelegramDesktopExportService.swift
 submodules/AvatarNode/Sources/PeerAvatar.swift
 submodules/AvatarVideoNode/Sources/AvatarVideoNode.swift
