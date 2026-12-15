@@ -1,31 +1,13 @@
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 
-http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-
-_WASI_SDK_BUILD = """
-exports_files(["bin/clang++"])
-filegroup(
-    name = "all_files",
-    srcs = glob(["bin/**", "lib/**", "share/**"]),
-    visibility = ["//visibility:public"],
-)
-"""
-
-http_archive(
-    name = "wasi_sdk_macos",
-    urls = ["https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/wasi-sdk-33.0-arm64-macos.tar.gz"],
-    sha256 = "85c997a2665ead91673b5bb88b7d0df3fc8900df3bfa244f720d478187bbdc78",
-    strip_prefix = "wasi-sdk-33.0-arm64-macos",
-    build_file_content = _WASI_SDK_BUILD,
-)
+_wasi_sdk_macos_rule = use_repo_rule("//build-system:homgram_toolchains.bzl", "homgram_wasi_sdk_macos")
+_wasi_sdk_macos_rule(name = "wasi_sdk_macos")
 
 # The Lean 4 release that compiles the sync core (submodules/TelegramCore/SyncCore) and its standard library to C.
 # Its version must match the vendored runtime's (third-party/lean-runtime/VENDOR.md).
-http_archive(
+_lean_toolchain_rule = use_repo_rule("//build-system:homgram_toolchains.bzl", "homgram_lean_toolchain")
+_lean_toolchain_rule(
     name = "lean_toolchain",
-    urls = ["https://github.com/leanprover/lean4/releases/download/v4.34.1/lean-4.34.1-darwin_aarch64.tar.zst"],
-    sha256 = "65f22a4f047738ec742667b3247e836a86ebf06eabc12655c3dee00637e37866",
-    strip_prefix = "lean-4.34.1-darwin_aarch64",
     build_file = "//build-system/lean:lean_toolchain.BUILD",
 )
 
@@ -41,13 +23,8 @@ lean_stdlib_modules(
     ],
 )
 
-http_archive(
-    name = "wasi_sdk_linux",
-    urls = ["https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/wasi-sdk-33.0-arm64-linux.tar.gz"],
-    sha256 = "4f98ee738c7abb45c81a94d1461fc53cc569d1cd01498951c8184d841a027844",
-    strip_prefix = "wasi-sdk-33.0-arm64-linux",
-    build_file_content = _WASI_SDK_BUILD,
-)
+_wasi_sdk_linux_rule = use_repo_rule("//build-system:homgram_toolchains.bzl", "homgram_wasi_sdk_linux")
+_wasi_sdk_linux_rule(name = "wasi_sdk_linux")
 
 bazel_dep(name = "bazel_features", version = "1.51.0")
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
