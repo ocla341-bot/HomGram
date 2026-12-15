@@ -21,8 +21,8 @@ permissions:
 
 jobs:
   build:
-    # Xcode 26.3 on the Intel macOS 15 runner: iOS 26 SDK is required by the Telegram sources.
-    runs-on: macos-15-intel
+    # Xcode 26.3 on arm64 macOS 15: the Lean/WASI host toolchains are arm64-only.
+    runs-on: macos-15
     timeout-minutes: 90
 
     steps:
