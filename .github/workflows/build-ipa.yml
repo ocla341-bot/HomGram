@@ -1,4 +1,4 @@
-﻿name: Build HomGram unsigned IPA
+name: Build HomGram unsigned IPA
 
 on:
   workflow_dispatch:
@@ -21,9 +21,8 @@ permissions:
 
 jobs:
   build:
-    # macos-26 is the only hosted image whose macOS SDK matches its Xcode tools; macos-15's
-    # Xcode 26 builds host tools for macOS 26 that cannot run on macOS 15.
-    runs-on: macos-latest
+    # Fixed macos-26 image: Xcode 26.6 with iOS 26.5 SDK.
+    runs-on: macos-26
     timeout-minutes: 355
 
     steps:
@@ -58,9 +57,9 @@ jobs:
         run: |
           set -x
           ls -d /Applications/Xcode*.app || true
-          XCODE_PATH=$(/usr/bin/python3 -c 'import glob,os,re;c=[p for p in glob.glob("/Applications/Xcode*.app") if not os.path.islink(p)];c.sort(key=lambda p:tuple(int(x) for x in (re.findall(r"Xcode_?(\d+(?:\.\d+)*)",p) or ["0"])[0].split(".")));print(c[-1] if c else "")')
-          if [ -z "$XCODE_PATH" ]; then
-            echo "No Xcode found"
+          XCODE_PATH="/Applications/Xcode_26.6.app"
+          if [ ! -d "$XCODE_PATH" ]; then
+            echo "Xcode 26.6 not found"
             exit 1
           fi
           echo "Selected $XCODE_PATH"
@@ -120,8 +119,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .bazel-cache
-          key: homgram-bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
+          key: bazel-cache-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'versions.json') }}
           restore-keys: |
+            bazel-cache-${{ runner.os }}-
             homgram-bazel-${{ runner.os }}-
 
       - name: Inject Telegram API credentials
@@ -151,7 +151,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .bazel-cache
-          key: homgram-bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}-${{ github.run_id }}
+          key: bazel-cache-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'versions.json') }}-${{ github.run_id }}
 
       - name: Package unsigned IPA
         run: |
