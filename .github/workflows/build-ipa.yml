@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    # Xcode 16.4 on macOS 15: host tools are built for macOS 15 and run there.
+    # Xcode 26.3 on the Intel macOS 15 runner: iOS 26 SDK is required by the Telegram sources.
     runs-on: macos-15-intel
     timeout-minutes: 90
 
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -x
           ls -d /Applications/Xcode*.app || true
-          XCODE_PATH="/Applications/Xcode_16.4.app"
+          XCODE_PATH="/Applications/Xcode_26.3.app"
           if [ -z "$XCODE_PATH" ]; then
             echo "No Xcode found"
             exit 1
