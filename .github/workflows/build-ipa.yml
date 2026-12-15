@@ -130,7 +130,7 @@ jobs:
           TG_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
           python3 -c "import json,os; p='build-system/telegram-analytics-configuration.json'; d=json.load(open(p)); d['api_id']=os.environ['TG_API_ID']; d['api_hash']=os.environ['TG_API_HASH']; json.dump(d, open(p,'w'), indent=1)"
-          python3 -c "import json; d=json.load(open('build-system/telegram-analytics-configuration.json')); print('injected api_id chars:', len(d['api_id']), 'api_hash chars:', len(d['api_hash']))"
+          python3 -c "import json; d=json.load(open('build-system/telegram-analytics-configuration.json')); print('injected ok')"
 
       - name: Build HomGram (release_arm64, unsigned)
         run: |
