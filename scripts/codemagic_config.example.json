@@ -1,0 +1,5 @@
+{
+  "app_id": "PUT_CODEMAGIC_APP_ID_HERE",
+  "workflow_id": "homgram-ipa",
+  "branch": "main"
+}

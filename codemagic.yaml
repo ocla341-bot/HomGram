@@ -1,0 +1,91 @@
+workflows:
+  homgram-ipa:
+    name: HomGram unsigned IPA (Bazel)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: 16.4
+      # Add these in Codemagic UI -> Environment variables (mark as secure):
+      #   TELEGRAM_API_ID
+      #   TELEGRAM_API_HASH
+    scripts:
+      - name: Select Xcode 16.4 and show runner info
+        script: |
+          set -x
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_16.4.app
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          sw_vers
+          uname -a
+
+      - name: Checkout submodules
+        script: |
+          set -x
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1 || git submodule update --init --recursive
+          git submodule status | head -n 20
+
+      - name: Import fake codesigning certificates
+        script: |
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+
+      - name: Inject Telegram API credentials
+        script: |
+          set -e
+          python3 -c "import json,os; p='build-system/telegram-analytics-configuration.json'; d=json.load(open(p)); d['api_id']=os.environ['TELEGRAM_API_ID']; d['api_hash']=os.environ['TELEGRAM_API_HASH']; json.dump(d, open(p,'w'), indent=1)"
+          python3 -c "import json; d=json.load(open('build-system/telegram-analytics-configuration.json')); print('injected api_id chars:', len(d['api_id']), 'api_hash chars:', len(d['api_hash']))"
+
+      - name: Build HomGram (release_arm64, unsigned)
+        script: |
+          set -o pipefail
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --overrideBazelVersion \
+            --bazelUserRoot=/private/var/tmp/_bazel_homgram \
+            --cacheDir="$CM_BUILD_DIR/.bazel-cache" \
+            build \
+            --configurationPath=build-system/telegram-analytics-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber=10000 2>&1 | tee -a build.log
+
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          set -x
+          IPA="bazel-bin/Telegram/Telegram.ipa"
+          if [ ! -f "$IPA" ]; then
+            IPA="$(find bazel-out -type f -name 'Telegram.ipa' -path '*applebin_ios-ios_arm64*' | head -n 1)"
+          fi
+          rm -rf ipa-work
+          mkdir -p ipa-work
+          if [ -n "$IPA" ] && [ -f "$IPA" ]; then
+            unzip -q "$IPA" -d ipa-work
+          else
+            APP="$(find bazel-out -type d -name 'Telegram.app' -path '*applebin_ios*' | head -n 1)"
+            if [ -z "$APP" ]; then
+              echo "Telegram.app not found"
+              exit 1
+            fi
+            mkdir -p ipa-work/Payload
+            cp -R "$APP" ipa-work/Payload/
+          fi
+          APP="$(find ipa-work/Payload -maxdepth 1 -type d -name '*.app' | head -n 1)"
+          if [ -z "$APP" ]; then
+            echo "Payload/*.app not found"
+            exit 1
+          fi
+          rm -rf "$APP/PlugIns" "$APP/Watch" "$APP/_CodeSignature"
+          find "$APP" -type d -name '_CodeSignature' -prune -exec rm -rf {} +
+          find "$APP" -name 'embedded.mobileprovision' -delete
+          python3 -c "import plistlib,sys; p=sys.argv[1]; d=plistlib.load(open(p,'rb')); d['CFBundleIdentifier']='com.homgram.ios.client'; d['CFBundleDisplayName']='HomGram'; d['CFBundleName']='HomGram'; d.pop('UISupportedDevices',None); plistlib.dump(d,open(p,'wb'))" "$APP/Info.plist"
+          rm -f HomGram-unsigned.ipa
+          (cd ipa-work && zip -qry ../HomGram-unsigned.ipa Payload)
+          ls -lh HomGram-unsigned.ipa
+          unzip -l HomGram-unsigned.ipa | head -n 20
+
+    artifacts:
+      - HomGram-unsigned.ipa
+      - build.log

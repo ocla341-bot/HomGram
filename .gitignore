@@ -94,4 +94,6 @@ submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated/
 ci-wait.py
 build-log-*.txt
 .bazel-cache/
+scripts/codemagic_config.json
+scripts/artifacts/
 
