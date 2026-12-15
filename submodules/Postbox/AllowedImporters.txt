@@ -22,7 +22,6 @@ submodules/AnalyticsUI/Sources/AnalyticsExportFormat.swift
 submodules/AnalyticsUI/Sources/AnalyticsExportView.swift
 submodules/AnalyticsUI/Sources/AnalyticsTheme.swift
 submodules/AnalyticsUI/Sources/ChatAnalyticsView.swift
-submodules/TelegramUI/Sources/HomGramViewOnce.swift
 submodules/AnalyticsUI/Sources/TelegramDesktopExportService.swift
 submodules/AvatarNode/Sources/AvatarNode.swift
 submodules/AvatarNode/Sources/PeerAvatar.swift
@@ -90,6 +89,7 @@ submodules/TelegramUI/Sources/ChatHistoryViewForLocation.swift
 submodules/TelegramUI/Sources/CreateGroupController.swift
 submodules/TelegramUI/Sources/DocumentPreviewController.swift
 submodules/TelegramUI/Sources/FetchCachedRepresentations.swift
+submodules/TelegramUI/Sources/HomGramViewOnce.swift
 submodules/TelegramUI/Sources/InChatPrefetchManager.swift
 submodules/TelegramUI/Sources/StoreDownloadedMedia.swift
 submodules/TelegramUI/Sources/TransformOutgoingMessageMedia.swift
