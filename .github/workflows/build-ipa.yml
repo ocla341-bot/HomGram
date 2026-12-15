@@ -21,8 +21,8 @@ permissions:
 
 jobs:
   build:
-    # Xcode 26.3 on arm64 macOS 15: the Lean/WASI host toolchains are arm64-only.
-    runs-on: macos-15
+    # Default arm64 GitHub runner (macos-latest); Lean/WASI toolchains are arm64-only.
+    runs-on: macos-latest
     timeout-minutes: 90
 
     steps:
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -x
           ls -d /Applications/Xcode*.app || true
-          XCODE_PATH="/Applications/Xcode_26.3.app"
+          XCODE_PATH=$(/usr/bin/python3 -c 'import glob,os,re;c=[p for p in glob.glob("/Applications/Xcode*.app") if not os.path.islink(p)];c.sort(key=lambda p:tuple(int(x) for x in (re.findall(r"Xcode_?(\d+(?:\.\d+)*)",p) or ["0"])[0].split(".")));print(c[-1] if c else "")')
           if [ -z "$XCODE_PATH" ]; then
             echo "No Xcode found"
             exit 1
