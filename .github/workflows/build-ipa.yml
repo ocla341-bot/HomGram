@@ -23,7 +23,7 @@ jobs:
   build:
     # Fixed macos-26 image: Xcode 26.6 with iOS 26.5 SDK.
     runs-on: macos-26
-    timeout-minutes: 355
+    timeout-minutes: 120
 
     steps:
       - name: Checkout HomGram
