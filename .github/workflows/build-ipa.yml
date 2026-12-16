@@ -21,9 +21,9 @@ permissions:
 
 jobs:
   build:
-    # Intel macOS 15 runner: separate GitHub-hosted pool with Xcode 26.3.
+    # macOS 15 arm64 pool with Xcode 26.3.
     # The source uses availability checks up to iOS 26.1 only.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 120
 
     steps:
