@@ -21,10 +21,9 @@ permissions:
 
 jobs:
   build:
-    # macOS 15 arm64 pool with Xcode 26.3.
-    # The source uses availability checks up to iOS 26.1 only.
-    runs-on: macos-15
-    timeout-minutes: 120
+    # Fixed macos-26 image: Xcode 26.6 with iOS 26.5 SDK.
+    runs-on: macos-26
+    timeout-minutes: 240
 
     steps:
       - name: Checkout HomGram
@@ -53,14 +52,14 @@ jobs:
           rm -rf "$HOME/Library/Caches/org.swift.swiftpm" || true
           df -h /
 
-      - name: Select Xcode and free old Xcodes (GitHub-hosted only)
+      - name: Select Xcode 26.6 and free old Xcodes (GitHub-hosted only)
         if: runner.environment == 'github-hosted'
         run: |
           set -x
           ls -d /Applications/Xcode*.app || true
-          XCODE_PATH="/Applications/Xcode_26.3.app"
+          XCODE_PATH="/Applications/Xcode_26.6.app"
           if [ ! -d "$XCODE_PATH" ]; then
-            echo "Xcode 26.3 not found"
+            echo "Xcode 26.6 not found"
             exit 1
           fi
           echo "Selected $XCODE_PATH"
