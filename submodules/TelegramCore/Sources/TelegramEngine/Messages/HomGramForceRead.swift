@@ -30,7 +30,7 @@ public func homGramForceReadChat(account: Account, peerId: PeerId) -> Signal<Voi
 
         var signals: [Signal<Void, NoError>] = []
 
-        let readHistory: Signal<Api.Bool, MTRpcError>
+        let readHistory: Signal<Api.Bool, Error>
         switch inputPeer {
         case let .inputPeerChannel(channelData):
             readHistory = account.network.request(Api.functions.channels.readHistory(
