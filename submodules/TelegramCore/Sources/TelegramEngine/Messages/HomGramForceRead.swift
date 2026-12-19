@@ -30,27 +30,31 @@ public func homGramForceReadChat(account: Account, peerId: PeerId) -> Signal<Voi
 
         var signals: [Signal<Void, NoError>] = []
 
-        let readHistory: Signal<Api.Bool, Error>
+        let readHistorySignal: Signal<Void, NoError>
         switch inputPeer {
         case let .inputPeerChannel(channelData):
-            readHistory = account.network.request(Api.functions.channels.readHistory(
+            readHistorySignal = account.network.request(Api.functions.channels.readHistory(
                 channel: Api.InputChannel.inputChannel(.init(channelId: channelData.channelId, accessHash: channelData.accessHash)),
                 maxId: Int32.max - 1
             ))
+            |> map { _ in Void() }
+            |> `catch` { _ -> Signal<Void, NoError> in
+                return .complete()
+            }
         default:
-            readHistory = account.network.request(Api.functions.messages.readHistory(
+            readHistorySignal = account.network.request(Api.functions.messages.readHistory(
                 peer: inputPeer,
                 maxId: Int32.max - 1
             ))
             |> map { _ -> Api.Bool in
                 return .boolTrue
             }
+            |> map { _ in Void() }
+            |> `catch` { _ -> Signal<Void, NoError> in
+                return .complete()
+            }
         }
-        signals.append(readHistory
-        |> map { _ in Void() }
-        |> `catch` { _ -> Signal<Void, NoError> in
-            return .complete()
-        })
+        signals.append(readHistorySignal)
 
         signals.append(account.network.request(Api.functions.messages.readMentions(flags: 0, peer: inputPeer, topMsgId: nil))
         |> map { _ in Void() }
