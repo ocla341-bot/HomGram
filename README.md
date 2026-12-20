@@ -1,144 +1,98 @@
 # HomGram
 
-HomGram — персональная сборка Telegram-iOS (архитектура Postbox / TelegramCore / SwiftSignalKit / Display) с локальной аналитикой переписок и полноценным экспортом данных в формате Telegram Desktop.
+**Больше контроля, приватности и индивидуальности для Telegram на iPhone.**
 
-## Что добавлено
+HomGram — открытый экспериментальный форк [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) на Swift. Он сохраняет привычный интерфейс и архитектуру Telegram, но добавляет инструменты, которых нет в официальном клиенте: режим призрака, локальную историю изменений, плагины, подробную аналитику переписки и глубокую кастомизацию.
 
-- **Настройки → Аналитика**: список личных чатов с людьми (без ботов, сервисных аккаунтов и «Избранного»), поиск по имени/юзернейму.
-- **Детальная статистика чата**: количество сообщений, инициатор общения (пауза > 6 часов), среднее время ответа (паузы > 24 часов игнорируются), слова/символы, топ-5 слов и эмодзи, активность по часам и месяцам, рекорды чата.
-- **Карточка статистики**: рендер в `UIImage` с размытием имени и аватара собеседника + `UIActivityViewController`.
-- **Экспорт данных**: HTML (`export_results.html`, `messages.html`, `messages2.html`, `css/style.css`) и JSON (`result.json`) по схеме Telegram Desktop, потоковая запись на диск, медиа из `Postbox`, лимит размера файла 1–500 МБ, упаковка в `.zip`.
-- **Просмотр исчезающих медиа без удаления** (`EphemeralMediaBypassViewer`): пункт «Посмотреть без удаления» в контекстном меню сообщения с таймером; просмотр фото (зум), видео/кружков (`AVPlayer`) и голосовых (`AVAudioPlayer`) без вызова `readMessageContents` и без запуска таймера; кнопка «Скачать» — сохранение в Фотоплёнку через `PHPhotoLibrary` или `UIActivityViewController` для аудио.
-- **Сборка**: `.github/workflows/build-ipa.yml` собирает неподписанный (fake-signed) `HomGram-unsigned.ipa` на `macos-latest` с `API_ID=17349` и `API_HASH` из `build-system/telegram-analytics-configuration.json`.
+> HomGram не связан с Telegram Messenger и не является официальным клиентом Telegram. Используйте форк осознанно и сохраняйте резервные копии.
+
+**Официальный канал:** [t.me/Hom_Gram](https://t.me/Hom_Gram) — новости, обновления и анонсы.
+
+## Что умеет HomGram
+
+### Режим призрака
+
+- Не отправлять отметки о прочтении и не раскрывать чтение сообщений.
+- Скрывать индикатор набора текста.
+- Оставаться «не в сети».
+- Смотреть истории, не отправляя `stories.readStories`.
+- По желанию отмечать входящие прочитанными только после ответа.
+
+### Анти-удаление и история правок
+
+- Сохранять удалённые сообщения локально и видеть их в переписке.
+- Хранить предыдущие версии отредактированных сообщений.
+- Показывать отличия между версиями текста.
+- Управлять локальным кэшем правок и удалённых сообщений.
+- Показывать точное время сообщений с секундами.
+
+### Аналитика и экспорт
+
+- Подробная статистика личных переписок: объём сообщений, инициатива, время ответа, слова, эмодзи, активность по часам и месяцам, рекорды.
+- Наглядная карточка статистики, которой можно поделиться.
+- Экспорт истории в HTML и JSON в формате, совместимом с Telegram Desktop.
+- Потоковая запись, упаковка в ZIP и экспорт доступных медиафайлов.
+- Локальная обработка данных: аналитика и экспорт выполняются на устройстве.
+
+### Кастомизация
+
+- Отдельные цвета и прозрачность для входящих и исходящих пузырей.
+- Настраиваемое скругление пузырей.
+- Форма аватарок: круг, скруглённый квадрат или квадраты с радиусом 4–16 pt.
+- Акцентный цвет интерфейса HomGram.
+- Собственный заголовок списка чатов.
+- Скрытие панели историй и кнопки подарков.
+- Нативный Liquid Glass на iOS 26+ с обычными поверхностями на старых версиях iOS.
+
+### Плагины на JavaScript
+
+- Установка `.hgplugin` и `.js` перетаскиванием из приложения «Файлы» прямо на экран «Плагины».
+- Поддержка JavaScriptCore: команды, обработка исходящих и входящих сообщений, отправка сообщений, HTTP-запросы, уведомления и постоянное хранилище.
+- Новый плагин не выполняется, пока вы явно не включите его тумблером.
+- Документация для авторов плагинов и готовый пример: [Plugins/AI_PLUGIN_DOCS.md](Plugins/AI_PLUGIN_DOCS.md), [Plugins/demo_tools.hgplugin](Plugins/demo_tools.hgplugin).
+
+Плагин — это обычный JavaScript-код с доступом к API HomGram и сети. Устанавливайте только плагины из доверенных источников.
+
+### Дополнительно
+
+- Скрытый встроенный MTProto-мост для обхода блокировок.
+- Роли и значки для участников из публичного списка HomGram.
+- Просмотр одноразовых медиа в родных плеерах с сохранением локальной копии.
+- Отображение ID и DC в профиле.
+- Очистка ссылок от UTM- и других трекинговых параметров.
 
 ## Сборка
 
-```bash
-python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-python3 build-system/Make/Make.py \
-  --overrideXcodeVersion --overrideBazelVersion \
-  build \
-  --configurationPath=build-system/telegram-analytics-configuration.json \
-  --codesigningInformationPath=build-system/fake-codesigning \
-  --configuration=release_arm64 \
-  --buildNumber=10000
-```
+Проект собирается в GitHub Actions. Workflow **Build HomGram unsigned IPA** запускается вручную или автоматически после push в `main`:
+
+1. Откройте вкладку **Actions** репозитория.
+2. Выберите **Build HomGram unsigned IPA**.
+3. Нажмите **Run workflow** для ветки `main`.
+4. После успешной сборки скачайте артефакт **HomGram-unsigned-ipa** и распакуйте его — внутри будет `HomGram-unsigned.ipa`.
+
+Для сборки нужны секреты репозитория `TELEGRAM_API_ID` и `TELEGRAM_API_HASH`. Они не хранятся в исходниках и не должны попадать в логи или коммиты.
+
+IPA в артефакте **не подписан**. Перед установкой его нужно подписать собственным сертификатом подходящим инструментом для sideloading.
+
+## Структура репозитория
+
+- `submodules/AnalyticsUI/Sources/` — интерфейс и основная логика HomGram: аналитика, плагины, кастомизация, история правок, верификация и встроенный мост.
+- `submodules/TelegramCore/Sources/TelegramEngine/Messages/HomGramForceRead.swift` и соседние файлы — интеграция с TelegramCore.
+- `submodules/TelegramUI/Components/` и `submodules/TelegramUI/Sources/` — точки интеграции в чаты, профиль, список чатов и настройки.
+- `Plugins/` — документация и пример плагина.
+- `.github/workflows/build-ipa.yml` — workflow сборки неподписанного IPA.
+
+## Важно
+
+- HomGram — эксперимент и активно развиваемый форк. Возможны ошибки и несовместимость с будущими версиями Telegram-iOS.
+- Перед установкой сделайте резервную копию данных Telegram.
+- Плагины и встроенный прокси используют сеть и меняют поведение клиента; устанавливайте и включайте их на свой риск.
+- Изменения в форке не отправляются в официальный Telegram-iOS. Не используйте официальный логотип Telegram для обозначения этого проекта.
+
+## Благодарности
+
+Проект основан на открытом исходном коде [Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS), а также использует его модули и инструменты сборки. Спасибо команде Telegram и сообществу за проделанную работу.
 
 ---
 
-# Telegram iOS Source Code Compilation Guide
-
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
-
-# Creating your Telegram Application
-
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
-
-# Quick Compilation Guide
-
-## Get the Code
-
-```
-git clone --recursive -j8 https://github.com/TelegramMessenger/Telegram-iOS.git
-```
-
-## Setup Xcode
-
-Install Xcode (directly from https://developer.apple.com/download/applications or using the App Store).
-
-## Adjust Configuration
-
-1. Generate a random identifier:
-```
-openssl rand -hex 8
-```
-2. Create a new Xcode project. Use `Telegram` as the Product Name. Use `org.{identifier from step 1}` as the Organization Identifier.
-3. Open `Keychain Access` and navigate to `Certificates`. Locate `Apple Development: your@email.address (XXXXXXXXXX)` and double tap the certificate. Under `Details`, locate `Organizational Unit`. This is the Team ID.
-4. Edit `build-system/template_minimal_development_configuration.json`. Use data from the previous steps.
-
-## Generate an Xcode project
-
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=build-system/template_minimal_development_configuration.json \
-    --xcodeManagedCodesigning
-```
-
-# Advanced Compilation Guide
-
-## Xcode
-
-1. Copy and edit `build-system/appstore-configuration.json`.
-2. Copy `build-system/fake-codesigning`. Create and download provisioning profiles, using the `profiles` folder as a reference for the entitlements.
-3. Generate an Xcode project:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=configuration_from_step_1.json \
-    --codesigningInformationPath=directory_from_step_2
-```
-
-## IPA
-
-1. Repeat the steps from the previous section. Use distribution provisioning profiles.
-2. Run:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    build \
-    --configurationPath=...see previous section... \
-    --codesigningInformationPath=...see previous section... \
-    --buildNumber=100001 \
-    --configuration=release_arm64
-```
-
-# FAQ
-
-## Xcode is stuck at "build-request.json not updated yet"
-
-Occasionally, you might observe the following message in your build log:
-```
-"/Users/xxx/Library/Developer/Xcode/DerivedData/Telegram-xxx/Build/Intermediates.noindex/XCBuildData/xxx.xcbuilddata/build-request.json" not updated yet, waiting...
-```
-
-Should this occur, simply cancel the ongoing build and initiate a new one.
-
-## Telegram_xcodeproj: no such package 
-
-Following a system restart, the auto-generated Xcode project might encounter a build failure accompanied by this error:
-```
-ERROR: Skipping '@rules_xcodeproj_generated//generator/Telegram/Telegram_xcodeproj:Telegram_xcodeproj': no such package '@rules_xcodeproj_generated//generator/Telegram/Telegram_xcodeproj': BUILD file not found in directory 'generator/Telegram/Telegram_xcodeproj' of external repository @rules_xcodeproj_generated. Add a BUILD file to a directory to mark it as a package.
-```
-
-If you encounter this issue, re-run the project generation steps in the README.
-
-
-# Tips
-
-## Codesigning is not required for simulator-only builds
-
-Add `--disableProvisioningProfiles`:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=path-to-configuration.json \
-    --codesigningInformationPath=path-to-provisioning-data \
-    --disableProvisioningProfiles
-```
-
-## Versions
-
-Each release is built using a specific Xcode version (see `versions.json`). The helper script checks the versions of the installed software and reports an error if they don't match the ones specified in `versions.json`. It is possible to bypass these checks:
-
-```
-python3 build-system/Make/Make.py --overrideXcodeVersion build ... # Don't check the version of Xcode
-```
+**Официальный канал HomGram:** [t.me/Hom_Gram](https://t.me/Hom_Gram)
