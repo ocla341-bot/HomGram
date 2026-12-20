@@ -274,6 +274,42 @@ private struct HomGramRowToggle: View {
     }
 }
 
+private struct HomGramLinkRow: View {
+    let title: String
+    var subtitle: String?
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: self.action) {
+            HStack(spacing: 12.0) {
+                Image(systemName: self.systemImage)
+                    .font(.system(size: 17.0, weight: .medium))
+                    .foregroundColor(AnalyticsPalette.accent)
+                    .frame(width: 32.0, height: 32.0)
+                    .background(Circle().fill(AnalyticsPalette.accent.opacity(0.12)))
+                VStack(alignment: .leading, spacing: AnalyticsSpacing.xs) {
+                    Text(self.title)
+                        .font(AnalyticsTypography.body)
+                        .foregroundColor(AnalyticsPalette.textPrimary)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(AnalyticsTypography.caption)
+                            .foregroundColor(AnalyticsPalette.textSecondary)
+                    }
+                }
+                Spacer(minLength: AnalyticsSpacing.s)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 13.0, weight: .semibold))
+                    .foregroundColor(AnalyticsPalette.textSecondary)
+            }
+            .frame(minHeight: 44.0)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
 private struct HomGramCard<Content: View>: View {
     let title: String
     let content: Content
@@ -378,6 +414,14 @@ struct HomGramSettingsView: View {
                             }
                             .buttonStyle(PlainButtonStyle())
                             .padding(.top, AnalyticsSpacing.xs)
+                        }
+
+                        HomGramCard(title: "О проекте") {
+                            HomGramLinkRow(title: "Официальный канал HomGram", subtitle: "Новости и обновления", systemImage: "megaphone", action: {
+                                if let context = self.context {
+                                    context.sharedContext.applicationBindings.openUrl("https://t.me/Hom_Gram")
+                                }
+                            })
                         }
                     }
                     .padding(.horizontal, AnalyticsSpacing.m)
