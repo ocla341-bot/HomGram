@@ -69,7 +69,7 @@ public final class HomGramPluginEngine: ObservableObject {
     private var commandHandlers: [String: [String: JSValue]] = [:]
     private var outgoingHandlers: [String: [JSValue]] = [:]
     private var incomingHandlers: [String: [JSValue]] = [:]
-    private var sentThisCommand = 0
+    private var sentCounts: [String: Int] = [:]
     private var lastSentAt = Date.distantPast
     private let stateFileName = "homgram_plugins.json"
 
@@ -93,6 +93,10 @@ public final class HomGramPluginEngine: ObservableObject {
     }
 
     public func reload() {
+        self.reload(disabledIds: [])
+    }
+
+    private func reload(disabledIds: Set<String>) {
         self.ensureDirectory()
         var saved: [String: HomGramPlugin] = [:]
         if let data = try? Data(contentsOf: self.stateUrl), let decoded = try? JSONDecoder().decode([HomGramPlugin].self, from: data) {
@@ -105,6 +109,9 @@ public final class HomGramPluginEngine: ObservableObject {
         for file in files where ["hgplugin", "js"].contains(file.pathExtension.lowercased()) {
             let id = file.lastPathComponent
             var plugin = saved[id] ?? HomGramPlugin(id: id, name: file.deletingPathExtension().lastPathComponent, version: "1.0", author: "Unknown", description: "", isEnabled: true, fileName: id)
+            if disabledIds.contains(id) {
+                plugin.isEnabled = false
+            }
             plugin.fileName = id
             result.append(plugin)
         }
@@ -186,23 +193,25 @@ public final class HomGramPluginEngine: ObservableObject {
             var request = HomGramOutgoingRequest(text: text)
             if let options {
                 if options.isNumber {
-                    delayMs = options.toDouble()
+                    let value = options.toDouble()
+                    if value.isFinite && value >= 0.0 { delayMs = min(value, 60000.0) }
                 } else if options.isObject {
                     if let chatId = options.objectForKeyedSubscript("chatId"), chatId.isNumber {
-                        request.chatId = Int64(chatId.toDouble())
+                        if let value = Int64(exactly: chatId.toDouble()), value != 0 { request.chatId = value }
                     }
                     if let replyTo = options.objectForKeyedSubscript("replyToMessageId"), replyTo.isNumber {
-                        request.replyToMessageId = Int32(replyTo.toDouble())
+                        if let value = Int32(exactly: replyTo.toDouble()), value > 0 { request.replyToMessageId = value }
                     }
                     if let parseMode = options.objectForKeyedSubscript("parseMode")?.toString() {
                         request.parseMode = parseMode
                     }
                     if let delay = options.objectForKeyedSubscript("delayMs"), delay.isNumber {
-                        delayMs = delay.toDouble()
+                        let value = delay.toDouble()
+                        if value.isFinite && value >= 0.0 { delayMs = min(value, 60000.0) }
                     }
                 }
             }
-            self?.send(request: request, delayMs: delayMs)
+            self?.send(request: request, delayMs: delayMs, pluginId: pluginId)
         }
         api.setObject(send, forKeyedSubscript: "sendMessage" as NSString)
 
@@ -253,6 +262,9 @@ public final class HomGramPluginEngine: ObservableObject {
             }
             URLSession.shared.dataTask(with: request) { data, response, error in
                 DispatchQueue.main.async {
+                    guard let self, self.isPluginActive(pluginId) else {
+                        return
+                    }
                     let value = JSValue(newObjectIn: callback.context)
                     if let error {
                         value?.setObject(error.localizedDescription, forKeyedSubscript: "error" as NSString)
@@ -271,11 +283,12 @@ public final class HomGramPluginEngine: ObservableObject {
         api.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
 
         let storage = JSValue(newObjectIn: context)!
+        let storagePrefix = "homgram_plugin_v2_\(pluginId.utf8.count)_\(pluginId)_"
         let get: @convention(block) (String) -> String? = { key in
-            return UserDefaults.standard.string(forKey: "homgram_plugin_\(pluginId)_\(key)")
+            return UserDefaults.standard.string(forKey: storagePrefix + key)
         }
         let set: @convention(block) (String, String?) -> Void = { key, value in
-            let storageKey = "homgram_plugin_\(pluginId)_\(key)"
+            let storageKey = storagePrefix + key
             if let value {
                 UserDefaults.standard.set(value, forKey: storageKey)
             } else {
@@ -300,6 +313,9 @@ public final class HomGramPluginEngine: ObservableObject {
             return
         }
         self.plugins[index].isEnabled = enabled
+        if !enabled {
+            self.sentCounts.removeValue(forKey: pluginId)
+        }
         self.saveState()
         self.loadContexts()
         NotificationCenter.default.post(name: HomGramPluginEngine.didChangeNotification, object: nil)
@@ -324,7 +340,7 @@ public final class HomGramPluginEngine: ObservableObject {
             try FileManager.default.removeItem(at: destination)
         }
         try FileManager.default.copyItem(at: url, to: destination)
-        self.reload()
+        self.reload(disabledIds: [fileName])
     }
 
     public func deletePlugin(pluginId: String) {
@@ -332,7 +348,12 @@ public final class HomGramPluginEngine: ObservableObject {
             return
         }
         try? FileManager.default.removeItem(at: self.directoryUrl.appendingPathComponent(plugin.fileName))
+        let storagePrefix = "homgram_plugin_v2_\(pluginId.utf8.count)_\(pluginId)_"
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix(storagePrefix) {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
         self.plugins.removeAll(where: { $0.id == pluginId })
+        self.sentCounts.removeValue(forKey: pluginId)
         self.saveState()
         self.loadContexts()
         NotificationCenter.default.post(name: HomGramPluginEngine.didChangeNotification, object: nil)
@@ -350,7 +371,7 @@ public final class HomGramPluginEngine: ObservableObject {
         let arguments = parts.count > 1 ? String(parts[1]) : ""
         for plugin in self.plugins where plugin.isEnabled {
             if let handler = self.commandHandlers[plugin.id]?[command] {
-                self.sentThisCommand = 0
+                self.sentCounts[plugin.id] = 0
                 guard let jsContext = self.contexts[plugin.id] else { continue }
                 let contextObject = JSValue(newObjectIn: jsContext)!
                 contextObject.setObject(command, forKeyedSubscript: "command" as NSString)
@@ -371,6 +392,7 @@ public final class HomGramPluginEngine: ObservableObject {
 
     public func processIncomingMessage(id: Int32, text: String, senderId: Int64, senderName: String, chatId: Int64, isOutgoing: Bool) {
         for plugin in self.plugins where plugin.isEnabled {
+            self.sentCounts[plugin.id] = 0
             for handler in self.incomingHandlers[plugin.id] ?? [] {
                 guard let jsContext = self.contexts[plugin.id] else { continue }
                 let value = JSValue(newObjectIn: jsContext)
@@ -388,6 +410,7 @@ public final class HomGramPluginEngine: ObservableObject {
     public func processOutgoingText(_ text: String) -> String {
         var result = text
         for plugin in self.plugins where plugin.isEnabled {
+            self.sentCounts[plugin.id] = 0
             for handler in self.outgoingHandlers[plugin.id] ?? [] {
                 if let value = handler.call(withArguments: [result]), value.isString, let updated = value.toString() {
                     result = updated
@@ -402,16 +425,25 @@ public final class HomGramPluginEngine: ObservableObject {
     }
 
     public func send(request: HomGramOutgoingRequest, delayMs: Double) {
-        guard self.sentThisCommand < 15 else {
+        self.send(request: request, delayMs: delayMs, pluginId: "__host__")
+    }
+
+    private func isPluginActive(_ pluginId: String) -> Bool {
+        return self.plugins.contains(where: { $0.id == pluginId && $0.isEnabled })
+    }
+
+    private func send(request: HomGramOutgoingRequest, delayMs: Double, pluginId: String) {
+        let sent = self.sentCounts[pluginId] ?? 0
+        guard sent < 15 else {
             return
         }
-        self.sentThisCommand += 1
+        self.sentCounts[pluginId] = sent + 1
         let delay = max(0.4, delayMs / 1000.0)
         let now = Date()
         let earliest = max(now.addingTimeInterval(delay), self.lastSentAt.addingTimeInterval(0.4))
         self.lastSentAt = earliest
         DispatchQueue.main.asyncAfter(deadline: .now() + earliest.timeIntervalSinceNow) { [weak self] in
-            guard let self else {
+            guard let self, pluginId == "__host__" || self.isPluginActive(pluginId) else {
                 return
             }
             if let handler = self.sendRequestHandler {

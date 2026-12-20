@@ -339,6 +339,34 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     private let regularDeviceToken = Promise<Data?>(nil)
     
     private var recaptchaClientsBySiteKey: [String: Promise<RecaptchaClient>] = [:]
+    private var homGramAppearanceObserver: NSObjectProtocol?
+    private var homGramBubbleRadiusWorkItem: DispatchWorkItem?
+
+    private func scheduleHomGramAppearanceUpdate(immediate: Bool = false) {
+        self.homGramBubbleRadiusWorkItem?.cancel()
+        guard UserDefaults.standard.object(forKey: "homgram_bubble_radius") != nil else {
+            return
+        }
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self, let accountManager = self.accountManager else {
+                return
+            }
+            let requested = UserDefaults.standard.double(forKey: "homgram_bubble_radius")
+            let radius = Int32(max(4.0, min(24.0, requested)))
+            let _ = updatePresentationThemeSettingsInteractively(accountManager: accountManager, { current in
+                var current = current
+                current.chatBubbleSettings.mainRadius = radius
+                current.chatBubbleSettings.auxiliaryRadius = radius / 2
+                return current
+            }).start()
+        }
+        self.homGramBubbleRadiusWorkItem = workItem
+        if immediate {
+            DispatchQueue.main.async(execute: workItem)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
+        }
+    }
         
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         precondition(!testIsLaunched)
@@ -1070,6 +1098,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             try resetWalletLocalSecrets()
         })
         self.accountManager = accountManager
+        self.homGramAppearanceObserver = NotificationCenter.default.addObserver(forName: HomGramAppearanceManager.didChangeNotification, object: nil, queue: .main, using: { [weak self] _ in
+            self?.scheduleHomGramAppearanceUpdate()
+        })
+        self.scheduleHomGramAppearanceUpdate(immediate: true)
 
         telegramUIDeclareEncodables()
         initializeAccountManagement()

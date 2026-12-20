@@ -3,6 +3,36 @@ import Postbox
 import SwiftSignalKit
 internal import TelegramApi
 
+private let homGramAutoReadPeersKey = "homgram_auto_read_peers"
+
+private func homGramAutoReadDeadlines() -> [String: Double] {
+    guard let stored = UserDefaults.standard.dictionary(forKey: homGramAutoReadPeersKey) else {
+        return [:]
+    }
+    var result: [String: Double] = [:]
+    for (key, value) in stored {
+        if let number = value as? NSNumber {
+            result[key] = number.doubleValue
+        }
+    }
+    return result
+}
+
+public func homGramAllowAutoRead(for peerId: PeerId, lifetime: TimeInterval = 15.0) {
+    let now = Date().timeIntervalSince1970
+    var deadlines = homGramAutoReadDeadlines().filter { $0.value > now }
+    deadlines[String(peerId.toInt64())] = now + max(1.0, lifetime)
+    UserDefaults.standard.set(deadlines, forKey: homGramAutoReadPeersKey)
+    UserDefaults.standard.removeObject(forKey: "homgram_auto_read_peer")
+}
+
+public func homGramIsAutoReadAllowed(for peerId: PeerId) -> Bool {
+    guard let deadline = homGramAutoReadDeadlines()[String(peerId.toInt64())] else {
+        return false
+    }
+    return deadline > Date().timeIntervalSince1970
+}
+
 /// Force-reads a whole chat: the local read index goes to its newest message and the
 /// server is asked directly, ignoring the ghost-mode blockers.
 public func homGramForceReadChat(account: Account, peerId: PeerId) -> Signal<Void, NoError> {

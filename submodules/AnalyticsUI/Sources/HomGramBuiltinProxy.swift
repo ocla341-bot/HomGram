@@ -51,6 +51,6 @@ public enum HomGramBuiltinProxy {
                 settings.enabled = false
             }
             return settings
-        }
+        }.start()
     }
 }

@@ -1,4 +1,6 @@
 import Foundation
+import Postbox
+import TelegramCore
 
 public struct HomGramVerifiedEntry: Codable {
     public let id: String
@@ -43,9 +45,12 @@ public final class HomGramVerificationService {
     private static let remoteUrl = URL(string: "https://raw.githubusercontent.com/ocla341-bot/homgram-verified/main/verified.json")!
     private static let storageKey = "homgram_verified_ids"
     private static let rolesStorageKey = "homgram_verified_roles"
+    private static let peerStorageKey = "homgram_verified_peer_ids"
+    private static let peerRolesStorageKey = "homgram_verified_peer_roles"
 
     private let lock = NSLock()
     private var roles: [Int64: String] = [HomGramVerificationService.developerId: HomGramVerificationService.developerRole]
+    private var peerRoles: [Int64: String] = [:]
     private var started = false
 
     private init() {
@@ -69,7 +74,14 @@ public final class HomGramVerificationService {
             return true
         }
         self.lock.lock()
-        let result = self.roleLocked(identifier) != nil
+        let result = self.roleLocked(identifier).flatMap { $0.isEmpty ? nil : $0 } != nil
+        self.lock.unlock()
+        return result
+    }
+
+    public func isVerified(_ peerId: PeerId) -> Bool {
+        self.lock.lock()
+        let result = self.peerRoles[peerId.toInt64()] != nil
         self.lock.unlock()
         return result
     }
@@ -85,6 +97,13 @@ public final class HomGramVerificationService {
         let role = self.roleLocked(identifier)
         self.lock.unlock()
         return role
+    }
+
+    public func role(for peerId: PeerId) -> String? {
+        self.lock.lock()
+        let role = self.peerRoles[peerId.toInt64()]
+        self.lock.unlock()
+        return (role?.isEmpty == false) ? role : nil
     }
 
     private func roleLocked(_ identifier: Int64) -> String? {
@@ -119,6 +138,24 @@ public final class HomGramVerificationService {
         return Int64(text) ?? value
     }
 
+    private static func canonicalPeerId(from value: String) -> Int64? {
+        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        var namespace = Namespaces.CloudUser
+        if text.hasPrefix("-") {
+            text.removeFirst()
+            if text.hasPrefix("100") && text.count > 3 {
+                text.removeFirst(3)
+                namespace = Namespaces.CloudChannel
+            } else {
+                namespace = Namespaces.CloudGroup
+            }
+        }
+        guard let rawId = Int64(text), rawId > 0 else {
+            return nil
+        }
+        return PeerId(namespace: namespace, id: PeerId.Id._internalFromInt64Value(rawId)).toInt64()
+    }
+
     private var localFileUrl: URL {
         let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return directory.appendingPathComponent("homgram_verified.json")
@@ -131,10 +168,14 @@ public final class HomGramVerificationService {
 
     private func loadLocal() {
         var loaded: [Int64: String] = [:]
+        var peerLoad: [Int64: String] = [:]
         if let data = try? Data(contentsOf: self.localFileUrl), let entries = try? JSONDecoder().decode([HomGramVerifiedEntry].self, from: data) {
             for entry in entries {
                 if let identifier = HomGramVerificationService.normalizedIdentifier(entry.id) {
                     loaded[identifier] = entry.who
+                }
+                if let peerId = HomGramVerificationService.canonicalPeerId(from: entry.id) {
+                    peerLoad[peerId] = entry.who
                 }
             }
         } else if let text = try? String(contentsOf: self.legacyFileUrl, encoding: .utf8) {
@@ -152,9 +193,20 @@ public final class HomGramVerificationService {
                 }
             }
         }
+        if let stored = UserDefaults.standard.dictionary(forKey: HomGramVerificationService.peerRolesStorageKey) as? [String: String] {
+            for (key, value) in stored {
+                if let identifier = Int64(key), peerLoad[identifier] == nil {
+                    peerLoad[identifier] = value
+                }
+            }
+        }
         loaded[HomGramVerificationService.developerId] = loaded[HomGramVerificationService.developerId].flatMap { $0.isEmpty ? nil : $0 } ?? HomGramVerificationService.developerRole
+        if let developerPeerId = HomGramVerificationService.canonicalPeerId(from: String(HomGramVerificationService.developerId)) {
+            peerLoad[developerPeerId] = loaded[HomGramVerificationService.developerId]
+        }
         self.lock.lock()
         self.roles = loaded
+        self.peerRoles = peerLoad
         self.persistToDefaults()
         self.lock.unlock()
     }
@@ -168,15 +220,22 @@ public final class HomGramVerificationService {
                 return
             }
             var loaded: [Int64: String] = [:]
+            var peerLoaded: [Int64: String] = [:]
             for entry in entries {
                 if let identifier = HomGramVerificationService.normalizedIdentifier(entry.id) {
                     loaded[identifier] = entry.who
+                }
+                if let peerId = HomGramVerificationService.canonicalPeerId(from: entry.id) {
+                    peerLoaded[peerId] = entry.who
                 }
             }
             guard !loaded.isEmpty else {
                 return
             }
             loaded[HomGramVerificationService.developerId] = loaded[HomGramVerificationService.developerId].flatMap { $0.isEmpty ? nil : $0 } ?? HomGramVerificationService.developerRole
+            if let developerPeerId = HomGramVerificationService.canonicalPeerId(from: String(HomGramVerificationService.developerId)) {
+                peerLoaded[developerPeerId] = loaded[HomGramVerificationService.developerId]
+            }
             try? FileManager.default.removeItem(at: self.localFileUrl)
             if let encoded = try? JSONEncoder().encode(entries) {
                 try? encoded.write(to: self.localFileUrl, options: .atomic)
@@ -184,6 +243,7 @@ public final class HomGramVerificationService {
             try? FileManager.default.removeItem(at: self.legacyFileUrl)
             self.lock.lock()
             self.roles = loaded
+            self.peerRoles = peerLoaded
             self.persistToDefaults()
             self.lock.unlock()
             DispatchQueue.main.async {
@@ -199,5 +259,11 @@ public final class HomGramVerificationService {
             encoded[String(key)] = value
         }
         UserDefaults.standard.set(encoded, forKey: HomGramVerificationService.rolesStorageKey)
+        UserDefaults.standard.set(Array(self.peerRoles.keys), forKey: HomGramVerificationService.peerStorageKey)
+        var encodedPeers: [String: String] = [:]
+        for (key, value) in self.peerRoles {
+            encodedPeers[String(key)] = value
+        }
+        UserDefaults.standard.set(encodedPeers, forKey: HomGramVerificationService.peerRolesStorageKey)
     }
 }

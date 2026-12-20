@@ -161,8 +161,7 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
                 return .single(.failed(error: .transient))
             }
             if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read") {
-                let autoReadPeer = UserDefaults.standard.string(forKey: "homgram_auto_read_peer")
-                if autoReadPeer != "\(peer.id.toInt64())" {
+                if !homGramIsAutoReadAllowed(for: peerId) {
                     return .single(.pushed(content: pushed))
                 }
             }

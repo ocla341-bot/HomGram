@@ -43,6 +43,7 @@ import ChatNewThreadInfoItem
 import PhoneNumberFormat
 import ChatHistoryListViewBackend
 import Postbox
+import AnalyticsUI
 
 struct ChatTopVisibleMessageRange: Equatable {
     var lowerBound: MessageIndex
@@ -2879,8 +2880,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 return
             }
             if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read") {
-                let autoReadPeer = UserDefaults.standard.string(forKey: "homgram_auto_read_peer")
-                if autoReadPeer != "\(messageIndex.id.peerId.toInt64())" {
+                if !homGramIsAutoReadAllowed(for: messageIndex.id.peerId) {
                     return
                 }
             }
@@ -4562,6 +4562,14 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 let message = entry.message
                 guard message.flags.contains(.Incoming), !previousIds.contains(message.id),
                       previousLastIndex.map({ message.index > $0 }) ?? true else { continue }
+                HomGramPluginEngine.shared.processIncomingMessage(
+                    id: message.id.id,
+                    text: message.text,
+                    senderId: message.author?.id.toInt64() ?? message.id.peerId.toInt64(),
+                    senderName: message.author?.compactDisplayTitle ?? "",
+                    chatId: message.id.peerId.toInt64(),
+                    isOutgoing: false
+                )
                 freshIncoming.append(message)
                 guard message.media.contains(where: { media in
                           guard let action = media as? TelegramMediaAction else { return false }

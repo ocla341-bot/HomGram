@@ -4504,12 +4504,14 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var homGramBubbleFill: UIColor?
         let homGramColorEnabled = incoming ? UserDefaults.standard.bool(forKey: "homgram_custom_incoming_bubble_color") : UserDefaults.standard.bool(forKey: "homgram_custom_bubble_color")
         let homGramColorHex = incoming ? UserDefaults.standard.string(forKey: "homgram_incoming_bubble_color_hex") : UserDefaults.standard.string(forKey: "homgram_bubble_color_hex")
+        let homGramOpacityKey = incoming ? "homgram_incoming_bubble_opacity" : "homgram_bubble_opacity"
+        let homGramOpacity = CGFloat(max(0.5, min(1.0, UserDefaults.standard.object(forKey: homGramOpacityKey) as? Double ?? 1.0)))
         if homGramColorEnabled, let hex = homGramColorHex {
             var value: UInt64 = 0
             Scanner(string: hex.trimmingCharacters(in: CharacterSet(charactersIn: "# "))).scanHexInt64(&value)
-            let opacityKey = incoming ? "homgram_incoming_bubble_opacity" : "homgram_bubble_opacity"
-            let opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 1.0
-            homGramBubbleFill = UIColor(red: CGFloat((value >> 16) & 0xFF) / 255.0, green: CGFloat((value >> 8) & 0xFF) / 255.0, blue: CGFloat(value & 0xFF) / 255.0, alpha: CGFloat(max(0.5, min(1.0, opacity))))
+            homGramBubbleFill = UIColor(red: CGFloat((value >> 16) & 0xFF) / 255.0, green: CGFloat((value >> 8) & 0xFF) / 255.0, blue: CGFloat(value & 0xFF) / 255.0, alpha: homGramOpacity)
+        } else if let bubbleFill, homGramOpacity < 1.0 {
+            homGramBubbleFill = bubbleFill.withAlphaComponent(bubbleFill.cgColor.alpha * homGramOpacity)
         }
         let backgroundType: ChatMessageBackgroundType
         if hideBackground {

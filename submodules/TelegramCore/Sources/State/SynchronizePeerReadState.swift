@@ -283,8 +283,7 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
 
 private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState) -> Signal<PeerReadState, PeerReadStateValidationError> {
     if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read") {
-        let autoReadPeer = UserDefaults.standard.string(forKey: "homgram_auto_read_peer")
-        if autoReadPeer != "\(peerId.toInt64())" {
+        if !homGramIsAutoReadAllowed(for: peerId) {
             return .single(readState)
         }
     }

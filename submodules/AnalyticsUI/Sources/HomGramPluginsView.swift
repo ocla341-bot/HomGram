@@ -167,7 +167,7 @@ public struct HomGramPluginsView: View {
         }
         do {
             try HomGramPluginEngine.shared.importPlugin(from: url)
-            self.alertText = "Плагин успешно импортирован"
+            self.alertText = "Плагин добавлен. Включите его тумблером в списке."
         } catch {
             self.alertText = error.localizedDescription
         }

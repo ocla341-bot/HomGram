@@ -224,8 +224,7 @@ func managedReadReactionOrPollVoteActions(postbox: Postbox, network: Network, st
 
 private func synchronizeConsumeMessageContents(transaction: Transaction, postbox: Postbox, network: Network, stateManager: AccountStateManager, id: MessageId) -> Signal<Void, NoError> {
     if UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read") {
-        let autoReadPeer = UserDefaults.standard.string(forKey: "homgram_auto_read_peer")
-        if autoReadPeer != "\(id.peerId.toInt64())" {
+        if !homGramIsAutoReadAllowed(for: id.peerId) {
             return .complete()
         }
     }

@@ -78,6 +78,7 @@ public final class HomGramSettingsStore: ObservableObject {
 
 public final class HomGramAppearanceManager: ObservableObject {
     public static let shared = HomGramAppearanceManager()
+    public static let didChangeNotification = Notification.Name("HomGramAppearanceDidChange")
 
     @Published public var bubbleRadius: Double { didSet { self.persist() } }
     @Published public var customBubbleColorEnabled: Bool { didSet { self.persist() } }
@@ -149,6 +150,7 @@ public final class HomGramAppearanceManager: ObservableObject {
             HomGramDefaults.suite.set(value, forKey: key)
         }
         HomGramPersistence.write(values)
+        NotificationCenter.default.post(name: HomGramAppearanceManager.didChangeNotification, object: self)
     }
 }
 
@@ -390,7 +392,6 @@ struct HomGramSettingsView: View {
 public struct HomGramCustomizationView: View {
     @ObservedObject private var appearance = HomGramAppearanceManager.shared
     @Environment(\.presentationMode) private var presentationMode
-    @State private var showGlassRestartAlert = false
     private let onClose: (() -> Void)?
 
     public init(onClose: (() -> Void)? = nil) {
@@ -552,22 +553,6 @@ public struct HomGramCustomizationView: View {
                 .padding(.top, 48.0)
             }
         }
-        .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {
-            Button("Перезапустить", role: .destructive) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    exit(0)
-                }
-            }
-            Button("Нет", role: .cancel) {
-            }
-        } message: {
-            Text("Чтобы Liquid Glass применился ко всему интерфейсу Telegram, приложение нужно перезапустить.")
-        }
-        .onChange(of: self.appearance.useGlassCards) { _ in
-            if #available(iOS 26.0, *) {
-                self.showGlassRestartAlert = true
-            }
-        }
     }
 
     private var livePreview: some View {
@@ -618,7 +603,7 @@ public struct HomGramCustomizationView: View {
             .padding(.vertical, AnalyticsSpacing.s)
             .background(
                 RoundedRectangle(cornerRadius: CGFloat(self.appearance.bubbleRadius), style: .continuous)
-                    .fill(outgoing ? (self.appearance.customBubbleColorEnabled ? self.bubbleColor.opacity(self.appearance.bubbleOpacity) : AnalyticsPalette.accent.opacity(self.appearance.bubbleOpacity)) : (self.appearance.customIncomingBubbleColorEnabled ? self.incomingBubbleColor.opacity(self.appearance.incomingBubbleOpacity) : AnalyticsPalette.cardTop))
+                    .fill(outgoing ? (self.appearance.customBubbleColorEnabled ? self.bubbleColor.opacity(self.appearance.bubbleOpacity) : AnalyticsPalette.accent.opacity(self.appearance.bubbleOpacity)) : (self.appearance.customIncomingBubbleColorEnabled ? self.incomingBubbleColor.opacity(self.appearance.incomingBubbleOpacity) : AnalyticsPalette.cardTop.opacity(self.appearance.incomingBubbleOpacity)))
             )
             .frame(maxWidth: 220.0, alignment: outgoing ? .trailing : .leading)
     }

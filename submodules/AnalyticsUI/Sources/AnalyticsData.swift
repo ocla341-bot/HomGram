@@ -157,7 +157,11 @@ public enum AnalyticsData {
     public static func loadPrivateChats(context: AccountContext) -> [AnalyticsChatRef] {
         let accountPeerId = context.account.peerId
         let peers = AnalyticsData.read(context: context) { transaction -> [Peer] in
-            return transaction.getChatListPeers(groupId: .root, filterPredicate: nil, additionalFilter: nil)
+            var result: [Peer] = []
+            for groupId in [PeerGroupId.root, PeerGroupId.archive] {
+                result.append(contentsOf: transaction.getChatListPeers(groupId: groupId, filterPredicate: nil, additionalFilter: nil))
+            }
+            return result
         } ?? []
         var result: [AnalyticsChatRef] = []
         for peer in peers {
@@ -184,7 +188,11 @@ public enum AnalyticsData {
     public static func loadAllChats(context: AccountContext, includePrivate: Bool, includeGroups: Bool, includeChannels: Bool, includeSavedMessages: Bool) -> [AnalyticsChatRef] {
         let accountPeerId = context.account.peerId
         let peers = AnalyticsData.read(context: context) { transaction -> [Peer] in
-            return transaction.getChatListPeers(groupId: .root, filterPredicate: nil, additionalFilter: nil)
+            var result: [Peer] = []
+            for groupId in [PeerGroupId.root, PeerGroupId.archive] {
+                result.append(contentsOf: transaction.getChatListPeers(groupId: groupId, filterPredicate: nil, additionalFilter: nil))
+            }
+            return result
         } ?? []
         var result: [AnalyticsChatRef] = []
         for peer in peers {
@@ -283,7 +291,7 @@ public enum AnalyticsData {
         })
     }
 
-    public static func loadMessages(context: AccountContext, peerId: PeerId, limit: Int = 200000, shouldCancel: (() -> Bool)? = nil, progress: ((Int) -> Void)? = nil) -> [AnalyticsMessage] {
+    public static func loadMessages(context: AccountContext, peerId: PeerId, limit: Int = Int.max, shouldCancel: (() -> Bool)? = nil, progress: ((Int) -> Void)? = nil) -> [AnalyticsMessage] {
         let accountPeerId = context.account.peerId
         let namespace = Namespaces.Message.Cloud
         var from = MessageIndex.upperBound(peerId: peerId, namespace: namespace)
@@ -326,7 +334,7 @@ public enum AnalyticsData {
         return result
     }
 
-    public static func loadRawMessages(context: AccountContext, peerId: PeerId, limit: Int = 300000, shouldCancel: (() -> Bool)? = nil, progress: ((Int) -> Void)? = nil) -> [Message] {
+    public static func loadRawMessages(context: AccountContext, peerId: PeerId, limit: Int = Int.max, shouldCancel: (() -> Bool)? = nil, progress: ((Int) -> Void)? = nil) -> [Message] {
         let namespace = Namespaces.Message.Cloud
         var from = MessageIndex.upperBound(peerId: peerId, namespace: namespace)
         let to = MessageIndex.lowerBound(peerId: peerId, namespace: namespace)

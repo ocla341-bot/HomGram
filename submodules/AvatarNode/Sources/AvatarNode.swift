@@ -628,6 +628,7 @@ public final class AvatarNode: ASDisplayNode {
         private var currentImage: UIImage?
         
         private var params: Params?
+        private var homGramAvatarShape: String?
         private var loadDisposable = MetaDisposable()
         
         var clipStyle: AvatarNodeClipStyle {
@@ -966,9 +967,11 @@ public final class AvatarNode: ASDisplayNode {
                 displayDimensions: displayDimensions,
                 clipStyle: clipStyle
             )
-            if self.params == params {
+            let homGramAvatarShape = UserDefaults.standard.string(forKey: "homgram_avatar_shape") ?? "circle"
+            if self.params == params && self.homGramAvatarShape == homGramAvatarShape {
                 return
             }
+            self.homGramAvatarShape = homGramAvatarShape
             let previousSize = self.params?.displayDimensions
             self.params = params
             
@@ -985,7 +988,7 @@ public final class AvatarNode: ASDisplayNode {
             case .bubble:
                 break
             }
-            switch UserDefaults.standard.string(forKey: "homgram_avatar_shape") {
+            switch homGramAvatarShape {
             case "squircle":
                 self.imageNode.cornerRadius = displayDimensions.height * 0.25
             case "rounded8":
@@ -1558,4 +1561,3 @@ public final class AvatarNode: ASDisplayNode {
         }
     }
 }
-

@@ -487,6 +487,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         return (self.presentationData, self.presentationDataPromise.get())
     }
     var presentationDataDisposable: Disposable?
+    private var homGramAppearanceObserver: NSObjectProtocol?
+    private var homGramAppearanceRefreshWorkItem: DispatchWorkItem?
     var forcedTheme: PresentationTheme?
     var forcedNavigationBarTheme: PresentationTheme?
     var forcedWallpaper: TelegramWallpaper?
@@ -831,8 +833,20 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         
         super.init(context: context, navigationBarPresentationData: navigationBarPresentationData)
         
+        self.homGramAppearanceObserver = NotificationCenter.default.addObserver(forName: HomGramAppearanceManager.didChangeNotification, object: nil, queue: .main, using: { [weak self] _ in
+            self?.scheduleHomGramAppearanceRefresh()
+        })
+
         HomGramPluginEngine.shared.sendRequestHandler = { [weak self] request in
-            guard let self, let peerId = self.chatLocation.peerId else {
+            guard let self else {
+                return
+            }
+            let peerId: PeerId
+            if let chatId = request.chatId, chatId != 0 {
+                peerId = PeerId(chatId)
+            } else if let currentPeerId = self.chatLocation.peerId {
+                peerId = currentPeerId
+            } else {
                 return
             }
             let replyTo = request.replyToMessageId.map { id in
@@ -6980,6 +6994,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
 
     deinit {
+        self.homGramAppearanceRefreshWorkItem?.cancel()
+        if let observer = self.homGramAppearanceObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.isOnScreenPromise.set(false)
         let _ = ChatControllerCount.modify { value in
             return value - 1
@@ -7178,6 +7196,18 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
     }
     
+    private func scheduleHomGramAppearanceRefresh() {
+        self.homGramAppearanceRefreshWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self, self.isNodeLoaded else {
+                return
+            }
+            self.themeAndStringsUpdated()
+        }
+        self.homGramAppearanceRefreshWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.30, execute: workItem)
+    }
+
     func themeAndStringsUpdated() {
         self.navigationItem.backBarButtonItem = UIBarButtonItem(title: self.presentationData.strings.Common_Back, style: .plain, target: nil, action: nil)
         self.updateStatusBarPresentation()
@@ -9276,16 +9306,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 
                 let _ = (enqueueMessages(account: self.context.account, peerId: peerId, messages: self.transformEnqueueMessages(messages, postpone: postpone))
                 |> deliverOnMainQueue).startStandalone(next: { [weak self] messageIds in
-                    let ghostDontRead = UserDefaults.standard.bool(forKey: "homgram_ghost_enabled") && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read")
+                    let ghostEnabled = UserDefaults.standard.bool(forKey: "homgram_ghost_enabled")
+                    let ghostDontRead = ghostEnabled && UserDefaults.standard.bool(forKey: "homgram_ghost_dont_read")
                     let readOnSend = UserDefaults.standard.bool(forKey: "homgram_ghost_read_on_send")
-                    if let strongSelf = self, ghostDontRead || readOnSend {
-                        UserDefaults.standard.set("\(peerId.toInt64())", forKey: "homgram_auto_read_peer")
+                    if let strongSelf = self, ghostEnabled && ghostDontRead && readOnSend {
+                        homGramAllowAutoRead(for: peerId)
                         let _ = homGramForceReadChat(account: strongSelf.context.account, peerId: peerId).startStandalone()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) {
-                            if UserDefaults.standard.string(forKey: "homgram_auto_read_peer") == "\(peerId.toInt64())" {
-                                UserDefaults.standard.removeObject(forKey: "homgram_auto_read_peer")
-                            }
-                        }
                     }
                     if let strongSelf = self, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                         strongSelf.chatDisplayNode.historyNode.scrollToEndOfHistory()

@@ -67,7 +67,7 @@ final class ChatAnalyticsViewModel: ObservableObject {
             preloadDisposable.dispose()
 
             let cloudSemaphore = DispatchSemaphore(value: 0)
-            let cloudDisposable = AnalyticsData.loadCloudHistory(context: context, peerId: peerId, limit: 200000, progress: { [weak self] count in
+            let cloudDisposable = AnalyticsData.loadCloudHistory(context: context, peerId: peerId, limit: Int.max, progress: { [weak self] count in
                 DispatchQueue.main.async {
                     if let self, count > self.progressCount {
                         self.progressCount = count
@@ -84,7 +84,7 @@ final class ChatAnalyticsViewModel: ObservableObject {
             }
             cloudDisposable.dispose()
 
-            let messages = AnalyticsData.loadMessages(context: context, peerId: peerId, limit: 200000, shouldCancel: { [weak self] in
+            let messages = AnalyticsData.loadMessages(context: context, peerId: peerId, limit: Int.max, shouldCancel: { [weak self] in
                 return self?.isCancelled ?? true
             }, progress: { [weak self] count in
                 DispatchQueue.main.async {
