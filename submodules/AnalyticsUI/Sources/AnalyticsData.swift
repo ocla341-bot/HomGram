@@ -158,7 +158,7 @@ public enum AnalyticsData {
         let accountPeerId = context.account.peerId
         let peers = AnalyticsData.read(context: context) { transaction -> [Peer] in
             var result: [Peer] = []
-            for groupId in [PeerGroupId.root, PeerGroupId.archive] {
+            for groupId in [PeerGroupId.root, Namespaces.PeerGroup.archive] {
                 result.append(contentsOf: transaction.getChatListPeers(groupId: groupId, filterPredicate: nil, additionalFilter: nil))
             }
             return result
@@ -189,7 +189,7 @@ public enum AnalyticsData {
         let accountPeerId = context.account.peerId
         let peers = AnalyticsData.read(context: context) { transaction -> [Peer] in
             var result: [Peer] = []
-            for groupId in [PeerGroupId.root, PeerGroupId.archive] {
+            for groupId in [PeerGroupId.root, Namespaces.PeerGroup.archive] {
                 result.append(contentsOf: transaction.getChatListPeers(groupId: groupId, filterPredicate: nil, additionalFilter: nil))
             }
             return result

@@ -262,7 +262,7 @@ public final class HomGramPluginEngine: ObservableObject {
             }
             URLSession.shared.dataTask(with: request) { data, response, error in
                 DispatchQueue.main.async {
-                    guard let self, self.isPluginActive(pluginId) else {
+                    guard self.isPluginActive(pluginId) else {
                         return
                     }
                     let value = JSValue(newObjectIn: callback.context)
