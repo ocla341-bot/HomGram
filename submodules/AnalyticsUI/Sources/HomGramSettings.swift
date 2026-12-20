@@ -235,22 +235,6 @@ public final class HomGramStorage {
                 }
             }
         }
-        .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {
-            Button("Перезапустить", role: .destructive) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    exit(0)
-                }
-            }
-            Button("Нет", role: .cancel) {
-            }
-        } message: {
-            Text("Чтобы Liquid Glass применился ко всему интерфейсу Telegram, приложение нужно перезапустить.")
-        }
-        .onChange(of: self.appearance.useGlassCards) { _ in
-            if #available(iOS 26.0, *) {
-                self.showGlassRestartAlert = true
-            }
-        }
     }
 
     private func save() {
@@ -566,6 +550,22 @@ public struct HomGramCustomizationView: View {
                 }
                 .padding(.horizontal, AnalyticsSpacing.m)
                 .padding(.top, 48.0)
+            }
+        }
+        .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {
+            Button("Перезапустить", role: .destructive) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    exit(0)
+                }
+            }
+            Button("Нет", role: .cancel) {
+            }
+        } message: {
+            Text("Чтобы Liquid Glass применился ко всему интерфейсу Telegram, приложение нужно перезапустить.")
+        }
+        .onChange(of: self.appearance.useGlassCards) { _ in
+            if #available(iOS 26.0, *) {
+                self.showGlassRestartAlert = true
             }
         }
     }
