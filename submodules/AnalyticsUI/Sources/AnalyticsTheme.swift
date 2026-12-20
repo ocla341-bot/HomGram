@@ -7,6 +7,44 @@ import TelegramCore
 import SwiftSignalKit
 import Display
 
+enum AnalyticsSpacing {
+    static let xs: CGFloat = 4.0
+    static let s: CGFloat = 8.0
+    static let m: CGFloat = 16.0
+    static let l: CGFloat = 24.0
+    static let xl: CGFloat = 32.0
+}
+
+enum AnalyticsRadius {
+    static let small: CGFloat = 8.0
+    static let medium: CGFloat = 12.0
+    static let large: CGFloat = 16.0
+}
+
+enum AnalyticsGlass {
+    static var isEnabled: Bool {
+        if let enabled = UserDefaults.standard.object(forKey: "homgram_use_glass_cards") as? Bool {
+            return enabled
+        }
+        return true
+    }
+}
+
+enum AnalyticsTypography {
+    static let display = Font.system(size: 30.0, weight: .bold)
+    static let title = Font.system(size: 22.0, weight: .bold)
+    static let headline = Font.system(size: 17.0, weight: .semibold)
+    static let body = Font.system(size: 17.0)
+    static let subheadline = Font.system(size: 15.0, weight: .semibold)
+    static let callout = Font.system(size: 15.0)
+    static let calloutMedium = Font.system(size: 15.0, weight: .medium)
+    static let caption = Font.system(size: 13.0)
+    static let captionMedium = Font.system(size: 13.0, weight: .medium)
+    static let footnote = Font.system(size: 12.0)
+    static let footnoteMedium = Font.system(size: 12.0, weight: .semibold)
+    static let axis = Font.system(size: 11.0)
+}
+
 public enum AnalyticsPalette {
     private static func adaptive(light: UIColor, dark: UIColor) -> Color {
         return Color(uiColor: UIColor { traits in
@@ -14,8 +52,14 @@ public enum AnalyticsPalette {
         })
     }
 
-    public static let backgroundTop = adaptive(light: UIColor(rgb: 0xEFEFF4), dark: UIColor(rgb: 0x17212B))
-    public static let backgroundBottom = adaptive(light: UIColor(rgb: 0xEFEFF4), dark: UIColor(rgb: 0x17212B))
+    static var backgroundColor: UIColor {
+        return UIColor { traits in
+            return traits.userInterfaceStyle == .dark ? UIColor(rgb: 0x17212B) : UIColor(rgb: 0xEFEFF4)
+        }
+    }
+
+    public static let backgroundTop = Color(uiColor: AnalyticsPalette.backgroundColor)
+    public static let backgroundBottom = Color(uiColor: AnalyticsPalette.backgroundColor)
     public static let cardTop = adaptive(light: UIColor(rgb: 0xFFFFFF), dark: UIColor(rgb: 0x232E3C))
     public static let cardBottom = adaptive(light: UIColor(rgb: 0xFFFFFF), dark: UIColor(rgb: 0x232E3C))
     public static var accent: Color {
@@ -25,6 +69,8 @@ public enum AnalyticsPalette {
     public static let accentSecondary = Color(uiColor: UIColor(rgb: 0x5EB5F7))
     public static let positive = Color(uiColor: UIColor(rgb: 0x4DCD5E))
     public static let warm = Color(uiColor: UIColor(rgb: 0xFF9F0A))
+    public static let destructive = adaptive(light: UIColor(rgb: 0xFF3B30), dark: UIColor(rgb: 0xFF453A))
+    public static let onAccent = Color.white
     public static let textPrimary = adaptive(light: UIColor(rgb: 0x000000), dark: UIColor(rgb: 0xFFFFFF))
     public static let textSecondary = adaptive(light: UIColor(rgb: 0x8E8E93), dark: UIColor(rgb: 0x7D8E9E))
     public static let separator = adaptive(light: UIColor(rgb: 0xC8C7CC), dark: UIColor(rgb: 0x2F3B47))
@@ -33,7 +79,7 @@ public enum AnalyticsPalette {
 
     public static let cardGradient = LinearGradient(colors: [cardTop, cardBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
     public static var accentGradient: LinearGradient {
-        return LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)
+        return LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom)
     }
     public static let backgroundGradient = LinearGradient(colors: [backgroundTop, backgroundBottom], startPoint: .top, endPoint: .bottom)
 }
@@ -138,7 +184,95 @@ public struct AnalyticsGradientBackground: View {
     }
 
     public var body: some View {
-        AnalyticsPalette.backgroundGradient.edgesIgnoringSafeArea(.all)
+        AnalyticsBackdrop()
+    }
+}
+
+struct AnalyticsBackdrop: View {
+    var body: some View {
+        ZStack {
+            AnalyticsPalette.backgroundTop
+            if #available(iOS 26.0, *), AnalyticsGlass.isEnabled {
+                RadialGradient(
+                    colors: [AnalyticsPalette.accent.opacity(0.18), AnalyticsPalette.accent.opacity(0.0)],
+                    center: .center,
+                    startRadius: 0.0,
+                    endRadius: 210.0
+                )
+                .frame(width: 420.0, height: 420.0)
+                .offset(x: -120.0, y: -260.0)
+                RadialGradient(
+                    colors: [AnalyticsPalette.accent.opacity(0.10), AnalyticsPalette.accent.opacity(0.0)],
+                    center: .center,
+                    startRadius: 0.0,
+                    endRadius: 190.0
+                )
+                .frame(width: 380.0, height: 380.0)
+                .offset(x: 140.0, y: 320.0)
+            }
+        }
+        .allowsHitTesting(false)
+        .ignoresSafeArea()
+    }
+}
+
+private struct AnalyticsGlassSurfaceModifier<S: Shape>: ViewModifier {
+    let shape: S
+    let interactive: Bool
+    let tint: Color?
+    let fallbackFill: Color?
+    let fallbackShadow: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), AnalyticsGlass.isEnabled {
+            if let tint {
+                if self.interactive {
+                    content.glassEffect(.regular.tint(tint).interactive(), in: self.shape)
+                } else {
+                    content.glassEffect(.regular.tint(tint), in: self.shape)
+                }
+            } else if self.interactive {
+                content.glassEffect(.regular.interactive(), in: self.shape)
+            } else {
+                content.glassEffect(.regular, in: self.shape)
+            }
+        } else if let fallbackFill {
+            content
+                .background(
+                    self.shape
+                        .fill(fallbackFill)
+                        .overlay(self.shape.stroke(AnalyticsPalette.separator.opacity(0.35), lineWidth: 0.5))
+                )
+                .shadow(color: Color.black.opacity(self.fallbackShadow ? 0.04 : 0.0), radius: self.fallbackShadow ? 8.0 : 0.0, x: 0.0, y: self.fallbackShadow ? 2.0 : 0.0)
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func analyticsGlassSurface<S: Shape>(in shape: S, interactive: Bool = false, tint: Color? = nil, fallbackFill: Color? = nil, fallbackShadow: Bool = false) -> some View {
+        return self.modifier(AnalyticsGlassSurfaceModifier(shape: shape, interactive: interactive, tint: tint, fallbackFill: fallbackFill, fallbackShadow: fallbackShadow))
+    }
+
+    func analyticsGlassSurface(cornerRadius: CGFloat = AnalyticsRadius.large, interactive: Bool = false, tint: Color? = nil, fallbackFill: Color? = nil, fallbackShadow: Bool = false) -> some View {
+        return self.analyticsGlassSurface(
+            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+            interactive: interactive,
+            tint: tint,
+            fallbackFill: fallbackFill,
+            fallbackShadow: fallbackShadow
+        )
+    }
+
+    @ViewBuilder
+    func analyticsTransparentScrollBackground() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollContentBackground(.hidden)
+        } else {
+            self
+        }
     }
 }
 
@@ -148,20 +282,14 @@ struct AnalyticsGlassBackButton: View {
     var body: some View {
         Button(action: self.action) {
             Image(systemName: "chevron.left")
-                .font(.system(size: 18.0, weight: .semibold))
-                .foregroundColor(AnalyticsPalette.textPrimary)
+                .font(.system(size: 17.0, weight: .semibold))
+                .foregroundColor(AnalyticsPalette.accent)
                 .frame(width: 44.0, height: 44.0)
-                .background {
-                    if #available(iOS 26.0, *) {
-                        Circle().fill(.ultraThinMaterial)
-                    } else {
-                        Circle().fill(AnalyticsPalette.cardTop)
-                    }
-                }
-                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
-                .contentShape(Circle())
+                .analyticsGlassSurface(in: Circle(), interactive: true)
+                .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityLabel("Назад")
     }
 }
 
@@ -184,6 +312,7 @@ struct AnalyticsNavigationBar: View {
                         .font(.system(size: 18.0, weight: .semibold))
                         .foregroundColor(AnalyticsPalette.accent)
                         .frame(width: 44.0, height: 44.0)
+                        .analyticsGlassSurface(in: Circle(), interactive: true)
                         .contentShape(Rectangle())
                 }
                 Spacer(minLength: 0.0)
@@ -193,6 +322,7 @@ struct AnalyticsNavigationBar: View {
                             .font(.system(size: 18.0, weight: .regular))
                             .foregroundColor(AnalyticsPalette.accent)
                             .frame(width: 44.0, height: 44.0)
+                            .analyticsGlassSurface(in: Circle(), interactive: true)
                             .contentShape(Rectangle())
                     }
                 }
@@ -201,13 +331,22 @@ struct AnalyticsNavigationBar: View {
         }
         .frame(height: 44.0)
         .padding(.top, 44.0)
-        .background(AnalyticsPalette.navBackground)
-        .overlay(
-            Rectangle()
-                .fill(AnalyticsPalette.separator)
-                .frame(height: 0.5),
-            alignment: .bottom
-        )
+        .background {
+            if #available(iOS 26.0, *), AnalyticsGlass.isEnabled {
+                Color.clear
+            } else {
+                AnalyticsPalette.navBackground
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if #available(iOS 26.0, *), AnalyticsGlass.isEnabled {
+                EmptyView()
+            } else {
+                Rectangle()
+                    .fill(AnalyticsPalette.separator)
+                    .frame(height: 0.5)
+            }
+        }
     }
 }
 
@@ -238,11 +377,11 @@ public struct AnalyticsAvatarView: View {
                     .clipShape(Circle())
             } else {
                 Circle()
-                    .fill(AnalyticsPalette.accentGradient)
+                    .fill(AnalyticsPalette.accent)
                     .frame(width: self.size, height: self.size)
                 Text(self.initials)
                     .font(.system(size: self.size * 0.4, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(AnalyticsPalette.onAccent)
             }
         }
         .frame(width: self.size, height: self.size)

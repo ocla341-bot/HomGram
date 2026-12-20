@@ -26,49 +26,50 @@ public struct HomGramPluginsView: View {
 
     public var body: some View {
         ZStack {
-            AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
+            AnalyticsBackdrop()
             VStack(spacing: 0.0) {
                 HStack {
                     AnalyticsGlassBackButton(action: { self.close() })
                     Spacer()
                 }
-                .padding(.horizontal, 16.0)
-                .padding(.top, 50.0)
+                .padding(.horizontal, AnalyticsSpacing.m)
+                .padding(.top, 48.0)
 
                 Text("Плагины")
-                    .font(.system(size: 34.0, weight: .bold))
+                    .font(AnalyticsTypography.display)
                     .foregroundColor(AnalyticsPalette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16.0)
-                    .padding(.top, 4.0)
+                    .padding(.horizontal, AnalyticsSpacing.m)
+                    .padding(.top, AnalyticsSpacing.xs)
 
                 if self.engine.plugins.isEmpty {
-                    VStack(spacing: 10.0) {
+                    VStack(spacing: AnalyticsSpacing.s) {
                         Spacer()
                         Image(systemName: "puzzlepiece.extension")
-                            .font(.system(size: 42.0))
+                            .font(.system(size: 36.0, weight: .regular))
                             .foregroundColor(AnalyticsPalette.textSecondary)
                         Text("Пока нет плагинов")
-                            .font(.system(size: 17.0, weight: .semibold))
+                            .font(AnalyticsTypography.headline)
                             .foregroundColor(AnalyticsPalette.textPrimary)
                         Text("Зажми файл .hgplugin или .js в «Файлах» и перетащи его сюда. Плагин добавится автоматически.")
-                            .font(.system(size: 13.0))
+                            .font(AnalyticsTypography.callout)
                             .foregroundColor(AnalyticsPalette.textSecondary)
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal, 30.0)
+                            .lineSpacing(2.0)
+                            .padding(.horizontal, AnalyticsSpacing.xl)
                         Spacer()
                     }
                 } else {
                     List {
                         ForEach(self.engine.plugins) { plugin in
-                            VStack(alignment: .leading, spacing: 6.0) {
+                            VStack(alignment: .leading, spacing: AnalyticsSpacing.s) {
                                 HStack {
-                                    VStack(alignment: .leading, spacing: 2.0) {
+                                    VStack(alignment: .leading, spacing: AnalyticsSpacing.xs) {
                                         Text(plugin.name)
-                                            .font(.system(size: 17.0, weight: .semibold))
+                                            .font(AnalyticsTypography.headline)
                                             .foregroundColor(AnalyticsPalette.textPrimary)
                                         Text("v\(plugin.version) · \(plugin.author)")
-                                            .font(.system(size: 12.0))
+                                            .font(AnalyticsTypography.caption)
                                             .foregroundColor(AnalyticsPalette.textSecondary)
                                     }
                                     Spacer()
@@ -82,12 +83,16 @@ public struct HomGramPluginsView: View {
                                 }
                                 if !plugin.description.isEmpty {
                                     Text(plugin.description)
-                                        .font(.system(size: 13.0))
+                                        .font(AnalyticsTypography.callout)
                                         .foregroundColor(AnalyticsPalette.textSecondary)
                                 }
                             }
-                            .padding(.vertical, 4.0)
-                            .listRowBackground(AnalyticsPalette.cardTop)
+                            .padding(.horizontal, AnalyticsSpacing.m)
+                            .padding(.vertical, 12.0)
+                            .analyticsGlassSurface(cornerRadius: AnalyticsRadius.large, fallbackFill: AnalyticsPalette.cardTop, fallbackShadow: true)
+                            .listRowInsets(EdgeInsets(top: 4.0, leading: AnalyticsSpacing.m, bottom: 4.0, trailing: AnalyticsSpacing.m))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive, action: {
                                     self.engine.deletePlugin(pluginId: plugin.id)
@@ -105,6 +110,7 @@ public struct HomGramPluginsView: View {
                         }
                     }
                     .listStyle(PlainListStyle())
+                    .analyticsTransparentScrollBackground()
                     .frame(maxHeight: .infinity)
                 }
             }

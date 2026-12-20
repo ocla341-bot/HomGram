@@ -235,6 +235,22 @@ public final class HomGramStorage {
                 }
             }
         }
+        .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {
+            Button("Перезапустить", role: .destructive) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    exit(0)
+                }
+            }
+            Button("Нет", role: .cancel) {
+            }
+        } message: {
+            Text("Чтобы Liquid Glass применился ко всему интерфейсу Telegram, приложение нужно перезапустить.")
+        }
+        .onChange(of: self.appearance.useGlassCards) { _ in
+            if #available(iOS 26.0, *) {
+                self.showGlassRestartAlert = true
+            }
+        }
     }
 
     private func save() {
@@ -257,13 +273,13 @@ private struct HomGramRowToggle: View {
 
     var body: some View {
         Toggle(isOn: self.$value) {
-            VStack(alignment: .leading, spacing: 2.0) {
+            VStack(alignment: .leading, spacing: AnalyticsSpacing.xs) {
                 Text(self.title)
-                    .font(.system(size: 15.0))
+                    .font(AnalyticsTypography.body)
                     .foregroundColor(AnalyticsPalette.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12.0))
+                        .font(AnalyticsTypography.caption)
                         .foregroundColor(AnalyticsPalette.textSecondary)
                 }
             }
@@ -282,22 +298,14 @@ private struct HomGramCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10.0) {
-            Text(self.title.uppercased())
-                .font(.system(size: 11.0, weight: .semibold))
-                .kerning(1.0)
-                .foregroundColor(AnalyticsPalette.textSecondary)
+        VStack(alignment: .leading, spacing: 12.0) {
+            Text(self.title)
+                .font(AnalyticsTypography.headline)
+                .foregroundColor(AnalyticsPalette.textPrimary)
             self.content
         }
-        .padding(14.0)
-        .background {
-            if #available(iOS 26.0, *), UserDefaults.standard.bool(forKey: "homgram_use_glass_cards") {
-                RoundedRectangle(cornerRadius: 10.0, style: .continuous).fill(.ultraThinMaterial)
-            } else {
-                RoundedRectangle(cornerRadius: 10.0, style: .continuous).fill(AnalyticsPalette.cardTop)
-            }
-        }
-        .overlay(RoundedRectangle(cornerRadius: 10.0, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 0.5))
+        .padding(AnalyticsSpacing.m)
+        .analyticsGlassSurface(cornerRadius: AnalyticsRadius.large, fallbackFill: AnalyticsPalette.cardTop, fallbackShadow: true)
     }
 }
 
@@ -314,21 +322,21 @@ struct HomGramSettingsView: View {
 
     var body: some View {
         ZStack {
-            AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
+            AnalyticsBackdrop()
             VStack(spacing: 0.0) {
                 HStack {
                     AnalyticsGlassBackButton(action: self.onClose)
                     Spacer()
                 }
-                .padding(.horizontal, 16.0)
-                .padding(.top, 50.0)
+                .padding(.horizontal, AnalyticsSpacing.m)
+                .padding(.top, 48.0)
                 ScrollView {
-                    VStack(spacing: 14.0) {
+                    VStack(spacing: AnalyticsSpacing.m) {
                         Text("HomGram")
-                            .font(.system(size: 34.0, weight: .bold))
+                            .font(AnalyticsTypography.display)
                             .foregroundColor(AnalyticsPalette.textPrimary)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 4.0)
+                            .padding(.top, AnalyticsSpacing.xs)
 
                         HomGramCard(title: "Обход") {
                             HomGramRowToggle(title: "Встроенный мост HomGram (без VPN)", subtitle: "Скрытый MTProto-прокси для обхода блокировок", value: Binding(get: {
@@ -343,8 +351,10 @@ struct HomGramSettingsView: View {
 
                         HomGramCard(title: "Режим призрака") {
                             HomGramRowToggle(title: "Режим призрака", subtitle: "Общий переключатель для всех функций ниже", value: self.$settings.ghostEnabled)
-                            Divider()
-                            VStack(spacing: 10.0) {
+                            Rectangle()
+                                .fill(AnalyticsPalette.separator.opacity(0.5))
+                                .frame(height: 0.5)
+                            VStack(spacing: 12.0) {
                                 HomGramRowToggle(title: "Не читать сообщения", subtitle: "Не отправлять readHistory / readMessageContents", value: self.$settings.ghostDontRead)
                                 HomGramRowToggle(title: "Скрывать «печатает…»", subtitle: "Не отправлять setTyping", value: self.$settings.ghostHideTyping)
                                 HomGramRowToggle(title: "Не отправлять «в сети»", subtitle: "Оставаться «был(а) недавно»", value: self.$settings.ghostOffline)
@@ -359,8 +369,9 @@ struct HomGramSettingsView: View {
                             HomGramRowToggle(title: "Сохранять удалённые сообщения", subtitle: "Помечать удалённые в локальном хранилище", value: self.$settings.saveDeleted)
                             HomGramRowToggle(title: "Сохранять историю редактирования", subtitle: "Хранить предыдущие версии текста", value: self.$settings.saveEdits)
                             Text("Сохранённые данные лежат только на этом iPhone и не отправляются на сервер.")
-                                .font(.system(size: 11.0))
+                                .font(AnalyticsTypography.caption)
                                 .foregroundColor(AnalyticsPalette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
 
                         HomGramCard(title: "Удобство и приватность") {
@@ -374,15 +385,18 @@ struct HomGramSettingsView: View {
                                     Image(systemName: "trash")
                                     Text("Очистить локальный кэш правок и удалёнки")
                                 }
-                                .font(.system(size: 14.0, weight: .medium))
-                                .foregroundColor(.red)
+                                .font(AnalyticsTypography.calloutMedium)
+                                .foregroundColor(AnalyticsPalette.destructive)
+                                .frame(minHeight: 44.0)
+                                .contentShape(Rectangle())
                             }
-                            .padding(.top, 4.0)
+                            .buttonStyle(PlainButtonStyle())
+                            .padding(.top, AnalyticsSpacing.xs)
                         }
                     }
-                    .padding(.horizontal, 14.0)
-                    .padding(.top, 10.0)
-                    .padding(.bottom, 30.0)
+                    .padding(.horizontal, AnalyticsSpacing.m)
+                    .padding(.top, AnalyticsSpacing.s)
+                    .padding(.bottom, AnalyticsSpacing.xl)
                 }
             }
         }
@@ -417,14 +431,14 @@ public struct HomGramCustomizationView: View {
 
     public var body: some View {
         ZStack {
-            AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
+            AnalyticsBackdrop()
             ScrollView {
-                VStack(spacing: 14.0) {
+                VStack(spacing: AnalyticsSpacing.m) {
                     Color.clear.frame(height: 52.0)
                     self.livePreview
 
                     HomGramCard(title: "Пузыри сообщений") {
-                        VStack(alignment: .leading, spacing: 8.0) {
+                        VStack(alignment: .leading, spacing: AnalyticsSpacing.s) {
                             HStack {
                                 Text("Скругление углов")
                                 Spacer()
@@ -450,7 +464,9 @@ public struct HomGramCustomizationView: View {
                             }
                             Slider(value: self.$appearance.bubbleOpacity, in: 0.5 ... 1.0, step: 0.05)
                                 .accentColor(AnalyticsPalette.accent)
-                            Divider()
+                            Rectangle()
+                                .fill(AnalyticsPalette.separator.opacity(0.5))
+                                .frame(height: 0.5)
                             Toggle("Кастомный цвет входящих", isOn: self.$appearance.customIncomingBubbleColorEnabled)
                                 .toggleStyle(SwitchToggleStyle(tint: AnalyticsPalette.accent))
                             if self.appearance.customIncomingBubbleColorEnabled {
@@ -469,35 +485,38 @@ public struct HomGramCustomizationView: View {
                             Slider(value: self.$appearance.incomingBubbleOpacity, in: 0.5 ... 1.0, step: 0.05)
                                 .accentColor(AnalyticsPalette.accent)
                         }
-                        .font(.system(size: 14.0))
+                        .font(AnalyticsTypography.callout)
                         .foregroundColor(AnalyticsPalette.textPrimary)
                     }
 
                     HomGramCard(title: "Список чатов и аватарки") {
-                        VStack(alignment: .leading, spacing: 10.0) {
+                        VStack(alignment: .leading, spacing: 12.0) {
                             Picker("Форма аватарок", selection: self.$appearance.avatarShape) {
                                 Text("Круг").tag("circle")
                                 Text("Squircle").tag("squircle")
                                 Text("Квадрат 8pt").tag("rounded8")
                             }
                             .pickerStyle(SegmentedPickerStyle())
+                            .font(AnalyticsTypography.callout)
                             HomGramRowToggle(title: "Скрыть панель историй", value: self.$appearance.hideStories)
                             HomGramRowToggle(title: "Скрыть кнопку подарков", value: self.$appearance.hideGiftButton)
                         }
                     }
 
                     HomGramCard(title: "Шапка и навигация") {
-                        VStack(alignment: .leading, spacing: 6.0) {
+                        VStack(alignment: .leading, spacing: AnalyticsSpacing.s) {
                             Text("Свой заголовок вместо «Чаты»")
-                                .font(.system(size: 13.0))
+                                .font(AnalyticsTypography.caption)
                                 .foregroundColor(AnalyticsPalette.textSecondary)
                             TextField("Например, HomGram", text: self.$appearance.customChatListTitle)
                                 .textFieldStyle(RoundedBorderTextFieldStyle())
+                                .font(AnalyticsTypography.callout)
+                                .accentColor(AnalyticsPalette.accent)
                         }
                     }
 
                     HomGramCard(title: "Акцент и стекло") {
-                        VStack(alignment: .leading, spacing: 10.0) {
+                        VStack(alignment: .leading, spacing: 12.0) {
                             ColorPicker("Акцентный цвет интерфейса", selection: Binding(get: {
                                 return Color(homgramHex: self.appearance.accentColorHex)
                             }, set: { color in
@@ -513,16 +532,17 @@ public struct HomGramCustomizationView: View {
                         self.appearance.reset()
                     }) {
                         Text("Сбросить настройки по умолчанию")
-                            .font(.system(size: 15.0, weight: .semibold))
-                            .foregroundColor(.red)
+                            .font(AnalyticsTypography.headline)
+                            .foregroundColor(AnalyticsPalette.destructive)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12.0)
-                            .background(RoundedRectangle(cornerRadius: 14.0).fill(AnalyticsPalette.cardTop))
+                            .analyticsGlassSurface(cornerRadius: AnalyticsRadius.medium, interactive: true, fallbackFill: AnalyticsPalette.cardTop)
                     }
+                    .buttonStyle(PlainButtonStyle())
                 }
-                .padding(.horizontal, 14.0)
-                .padding(.top, 10.0)
-                .padding(.bottom, 30.0)
+                .padding(.horizontal, AnalyticsSpacing.m)
+                .padding(.top, AnalyticsSpacing.s)
+                .padding(.bottom, AnalyticsSpacing.xl)
             }
             .navigationBarHidden(true)
             .overlay(alignment: .top) {
@@ -535,59 +555,39 @@ public struct HomGramCustomizationView: View {
                         self.close()
                     }) {
                         Text("Готово")
-                            .font(.system(size: 15.0, weight: .semibold))
+                            .font(AnalyticsTypography.headline)
                             .foregroundColor(AnalyticsPalette.accent)
-                            .padding(.horizontal, 16.0)
+                            .padding(.horizontal, AnalyticsSpacing.s)
                             .frame(height: 44.0)
-                            .background {
-                                if #available(iOS 26.0, *) {
-                                    Capsule().fill(.ultraThinMaterial)
-                                } else {
-                                    Capsule().fill(AnalyticsPalette.cardTop)
-                                }
-                            }
-                            .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+                            .analyticsGlassSurface(in: Capsule(), interactive: true)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
-                .padding(.horizontal, 16.0)
-                .padding(.top, 50.0)
-            }
-        }
-        .alert("Нужен перезапуск", isPresented: self.$showGlassRestartAlert) {
-            Button("Перезапустить", role: .destructive) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    exit(0)
-                }
-            }
-            Button("Нет", role: .cancel) {
-            }
-        } message: {
-            Text("Чтобы Liquid Glass применился ко всему интерфейсу Telegram, приложение нужно перезапустить.")
-        }
-        .onChange(of: self.appearance.useGlassCards) { _ in
-            if #available(iOS 26.0, *) {
-                self.showGlassRestartAlert = true
+                .padding(.horizontal, AnalyticsSpacing.m)
+                .padding(.top, 48.0)
             }
         }
     }
 
     private var livePreview: some View {
-        VStack(alignment: .leading, spacing: 10.0) {
+        VStack(alignment: .leading, spacing: 12.0) {
             Text("Живой предпросмотр")
-                .font(.system(size: 12.0, weight: .semibold))
+                .font(AnalyticsTypography.captionMedium)
                 .foregroundColor(AnalyticsPalette.textSecondary)
-            HStack(spacing: 10.0) {
+            HStack(spacing: 12.0) {
                 self.previewAvatar(letters: "A", color: AnalyticsPalette.accent)
-                VStack(alignment: .leading, spacing: 6.0) {
+                VStack(alignment: .leading, spacing: AnalyticsSpacing.s) {
                     self.previewBubble(text: "Привет! Как тебе HomGram?", outgoing: false)
                     self.previewBubble(text: "Это живой предпросмотр настроек", outgoing: true)
                 }
                 Spacer(minLength: 0.0)
             }
             .padding(12.0)
-            .background(RoundedRectangle(cornerRadius: 10.0).fill(AnalyticsPalette.cardTop))
+            .background(RoundedRectangle(cornerRadius: AnalyticsRadius.medium, style: .continuous).fill(AnalyticsPalette.backgroundTop.opacity(0.70)))
         }
+        .padding(AnalyticsSpacing.m)
+        .analyticsGlassSurface(cornerRadius: AnalyticsRadius.large, fallbackFill: AnalyticsPalette.cardTop, fallbackShadow: true)
     }
 
     private func previewAvatar(letters: String, color: Color) -> some View {
@@ -603,8 +603,8 @@ public struct HomGramCustomizationView: View {
         return ZStack {
             color
             Text(letters)
-                .font(.system(size: 18.0, weight: .semibold))
-                .foregroundColor(.white)
+                .font(AnalyticsTypography.headline)
+                .foregroundColor(AnalyticsPalette.onAccent)
         }
         .frame(width: 44.0, height: 44.0)
         .clipShape(shape)
@@ -612,10 +612,10 @@ public struct HomGramCustomizationView: View {
 
     private func previewBubble(text: String, outgoing: Bool) -> some View {
         Text(text)
-            .font(.system(size: 13.0))
-            .foregroundColor(outgoing ? .white : AnalyticsPalette.textPrimary)
-            .padding(.horizontal, 10.0)
-            .padding(.vertical, 7.0)
+            .font(AnalyticsTypography.callout)
+            .foregroundColor(outgoing ? AnalyticsPalette.onAccent : AnalyticsPalette.textPrimary)
+            .padding(.horizontal, 12.0)
+            .padding(.vertical, AnalyticsSpacing.s)
             .background(
                 RoundedRectangle(cornerRadius: CGFloat(self.appearance.bubbleRadius), style: .continuous)
                     .fill(outgoing ? (self.appearance.customBubbleColorEnabled ? self.bubbleColor.opacity(self.appearance.bubbleOpacity) : AnalyticsPalette.accent.opacity(self.appearance.bubbleOpacity)) : (self.appearance.customIncomingBubbleColorEnabled ? self.incomingBubbleColor.opacity(self.appearance.incomingBubbleOpacity) : AnalyticsPalette.cardTop))

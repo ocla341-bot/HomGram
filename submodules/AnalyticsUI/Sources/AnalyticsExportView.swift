@@ -158,14 +158,14 @@ struct AnalyticsToggleRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10.0) {
-            VStack(alignment: .leading, spacing: 1.0) {
+        HStack(spacing: 12.0) {
+            VStack(alignment: .leading, spacing: AnalyticsSpacing.xs) {
                 Text(self.title)
-                    .font(.system(size: 14.0, weight: .medium))
+                    .font(AnalyticsTypography.calloutMedium)
                     .foregroundColor(AnalyticsPalette.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 11.0))
+                        .font(AnalyticsTypography.caption)
                         .foregroundColor(AnalyticsPalette.textSecondary)
                 }
             }
@@ -175,6 +175,7 @@ struct AnalyticsToggleRow: View {
                 .toggleStyle(SwitchToggleStyle(tint: AnalyticsPalette.accent))
         }
         .padding(.vertical, 4.0)
+        .frame(minHeight: 44.0)
     }
 }
 
@@ -188,12 +189,10 @@ struct AnalyticsSectionCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8.0) {
+        VStack(alignment: .leading, spacing: 12.0) {
             Text(title)
-                .font(.system(size: 11.0, weight: .bold))
-                .kerning(1.2)
-                .foregroundColor(AnalyticsPalette.textSecondary)
-                .textCase(.uppercase)
+                .font(AnalyticsTypography.headline)
+                .foregroundColor(AnalyticsPalette.textPrimary)
             self.content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,10 +222,12 @@ struct AnalyticsChatSelectionSheet: View {
                     HStack {
                         Spacer()
                         ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: AnalyticsPalette.accent))
                         Spacer()
                     }
                 } else if self.filteredChats.isEmpty {
                     Text("Нет чатов")
+                        .font(AnalyticsTypography.body)
                         .foregroundColor(AnalyticsPalette.textSecondary)
                 }
                 ForEach(self.filteredChats, id: \.id) { chat in
@@ -237,18 +238,23 @@ struct AnalyticsChatSelectionSheet: View {
                             self.selected.insert(chat.id)
                         }
                     }) {
-                        HStack(spacing: 10.0) {
+                        HStack(spacing: 12.0) {
                             Image(systemName: self.selected.contains(chat.id) ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 17.0, weight: .medium))
                                 .foregroundColor(self.selected.contains(chat.id) ? AnalyticsPalette.accent : AnalyticsPalette.textSecondary)
-                            VStack(alignment: .leading, spacing: 1.0) {
+                            VStack(alignment: .leading, spacing: AnalyticsSpacing.xs) {
                                 Text(chat.title)
+                                    .font(AnalyticsTypography.body)
                                     .foregroundColor(AnalyticsPalette.textPrimary)
                                 Text(chat.subtitle)
-                                    .font(.system(size: 11.0))
+                                    .font(AnalyticsTypography.caption)
                                     .foregroundColor(AnalyticsPalette.textSecondary)
                             }
                         }
+                        .frame(minHeight: 44.0)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(PlainButtonStyle())
                     .listRowBackground(AnalyticsPalette.cardTop)
                 }
             }
@@ -290,7 +296,7 @@ struct AnalyticsExportRootView: View {
             VStack(spacing: 0) {
                 self.header
                 ScrollView {
-                    VStack(spacing: 12.0) {
+                    VStack(spacing: AnalyticsSpacing.m) {
                         if self.model.presetPeerId != nil {
                             self.presetCard
                         } else {
@@ -301,8 +307,9 @@ struct AnalyticsExportRootView: View {
                         self.formatCard
                         if let errorText = self.model.errorText {
                             Text(errorText)
-                                .font(.system(size: 12.0))
-                                .foregroundColor(.red)
+                                .font(AnalyticsTypography.caption)
+                                .foregroundColor(AnalyticsPalette.destructive)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if self.model.isRunning {
                             self.progressCard
@@ -310,27 +317,27 @@ struct AnalyticsExportRootView: View {
                             Button(action: {
                                 self.model.start(context: self.context)
                             }) {
-                                HStack(spacing: 6.0) {
+                                HStack(spacing: AnalyticsSpacing.s) {
                                     Image(systemName: "arrow.down.doc")
                                     Text("Начать экспорт")
                                 }
-                                .font(.system(size: 15.0, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14.0)
-                                .background(RoundedRectangle(cornerRadius: 14.0).fill(AnalyticsPalette.accentGradient))
+                                .font(AnalyticsTypography.headline)
+                                .foregroundColor(AnalyticsPalette.onAccent)
+                                .frame(maxWidth: .infinity, minHeight: 48.0)
+                                .analyticsGlassSurface(cornerRadius: AnalyticsRadius.medium, interactive: true, tint: AnalyticsPalette.accent, fallbackFill: AnalyticsPalette.accent)
                             }
-                            .padding(.top, 4.0)
+                            .buttonStyle(PlainButtonStyle())
+                            .padding(.top, AnalyticsSpacing.xs)
                             Text("Файлы сохраняются в DataExport_YYYY-MM-DD.zip и открываются через «Поделиться» (Файлы, iCloud, AirDrop).")
-                                .font(.system(size: 11.0))
+                                .font(AnalyticsTypography.footnote)
                                 .foregroundColor(AnalyticsPalette.textSecondary)
                                 .multilineTextAlignment(.center)
-                                .padding(.horizontal, 10.0)
+                                .padding(.horizontal, AnalyticsSpacing.m)
                         }
-                        Spacer(minLength: 20.0)
+                        Spacer(minLength: AnalyticsSpacing.l)
                     }
-                    .padding(.horizontal, 14.0)
-                    .padding(.top, 8.0)
+                    .padding(.horizontal, AnalyticsSpacing.m)
+                    .padding(.top, AnalyticsSpacing.s)
                 }
             }
             .sheet(isPresented: self.$showChatPicker, onDismiss: {
@@ -352,12 +359,12 @@ struct AnalyticsExportRootView: View {
     private var presetCard: some View {
         AnalyticsSectionCard(title: "Чат") {
             HStack {
-                VStack(alignment: .leading, spacing: 2.0) {
+                VStack(alignment: .leading, spacing: AnalyticsSpacing.xs) {
                     Text(self.model.presetTitle ?? "Выбранный чат")
-                        .font(.system(size: 15.0, weight: .semibold))
+                        .font(AnalyticsTypography.headline)
                         .foregroundColor(AnalyticsPalette.textPrimary)
                     Text("Экспорт только этой переписки, как «Export chat history» в Telegram Desktop")
-                        .font(.system(size: 11.0))
+                        .font(AnalyticsTypography.caption)
                         .foregroundColor(AnalyticsPalette.textSecondary)
                 }
                 Spacer()
@@ -381,12 +388,15 @@ struct AnalyticsExportRootView: View {
                     Text(self.model.selectedPeerIds.isEmpty ? "Выбрать конкретные чаты" : "Выбрано чатов: \(self.model.selectedPeerIds.count)")
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11.0, weight: .semibold))
+                        .font(.system(size: 13.0, weight: .semibold))
                 }
-                .font(.system(size: 13.0, weight: .medium))
+                .font(AnalyticsTypography.calloutMedium)
                 .foregroundColor(AnalyticsPalette.accent)
-                .padding(.top, 6.0)
+                .frame(minHeight: 44.0)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(PlainButtonStyle())
+            .padding(.top, AnalyticsSpacing.xs)
         }
     }
 
@@ -398,23 +408,23 @@ struct AnalyticsExportRootView: View {
             AnalyticsToggleRow(title: "Видеосообщения (кружки)", subtitle: "round_video_messages/", value: self.$model.includeRoundVideos)
             AnalyticsToggleRow(title: "Стикеры", subtitle: "stickers/", value: self.$model.includeStickers)
             AnalyticsToggleRow(title: "Файлы и документы", subtitle: "files/", value: self.$model.includeFiles)
-            VStack(alignment: .leading, spacing: 4.0) {
+            VStack(alignment: .leading, spacing: AnalyticsSpacing.s) {
                 HStack {
                     Text("Лимит размера файла")
-                        .font(.system(size: 13.0, weight: .medium))
+                        .font(AnalyticsTypography.calloutMedium)
                         .foregroundColor(AnalyticsPalette.textPrimary)
                     Spacer()
                     Text(String(format: "%.0f МБ", self.model.maxFileSizeMB))
-                        .font(.system(size: 13.0, weight: .semibold))
+                        .font(AnalyticsTypography.subheadline)
                         .foregroundColor(AnalyticsPalette.accent)
                 }
                 Slider(value: self.$model.maxFileSizeMB, in: 1.0 ... 500.0, step: 1.0)
                     .accentColor(AnalyticsPalette.accent)
                 Text("По умолчанию 8 МБ — как в Telegram Desktop, чтобы не переполнить память iPhone.")
-                    .font(.system(size: 10.0))
+                    .font(AnalyticsTypography.footnote)
                     .foregroundColor(AnalyticsPalette.textSecondary)
             }
-            .padding(.top, 6.0)
+            .padding(.top, AnalyticsSpacing.s)
         }
     }
 
@@ -422,16 +432,16 @@ struct AnalyticsExportRootView: View {
         AnalyticsSectionCard(title: "Период дат") {
             Toggle(isOn: self.$model.allTime) {
                 Text("За всё время")
-                    .font(.system(size: 14.0, weight: .medium))
+                    .font(AnalyticsTypography.calloutMedium)
                     .foregroundColor(AnalyticsPalette.textPrimary)
             }
             .toggleStyle(SwitchToggleStyle(tint: AnalyticsPalette.accent))
             if !self.model.allTime {
                 DatePicker("С", selection: self.$model.dateFrom, displayedComponents: .date)
-                    .font(.system(size: 13.0))
+                    .font(AnalyticsTypography.callout)
                     .accentColor(AnalyticsPalette.accent)
                 DatePicker("По", selection: self.$model.dateTo, displayedComponents: .date)
-                    .font(.system(size: 13.0))
+                    .font(AnalyticsTypography.callout)
                     .accentColor(AnalyticsPalette.accent)
             }
         }
@@ -445,31 +455,36 @@ struct AnalyticsExportRootView: View {
     }
 
     private var progressCard: some View {
-        VStack(alignment: .leading, spacing: 8.0) {
+        VStack(alignment: .leading, spacing: 12.0) {
             HStack {
                 Text(self.model.progress?.chatTitle ?? "Подготовка…")
-                    .font(.system(size: 14.0, weight: .semibold))
+                    .font(AnalyticsTypography.subheadline)
                     .foregroundColor(AnalyticsPalette.textPrimary)
                     .lineLimit(1)
                 Spacer()
                 Text("\(self.model.progress?.messagesProcessed ?? 0) сообщений")
-                    .font(.system(size: 11.0))
+                    .font(AnalyticsTypography.caption)
                     .foregroundColor(AnalyticsPalette.textSecondary)
             }
             ProgressView(value: self.model.progress?.fraction ?? 0.02)
                 .progressViewStyle(LinearProgressViewStyle(tint: AnalyticsPalette.accent))
             HStack {
                 Text("Архив: \(AnalyticsUIFormat.megabytes(self.model.progress?.bytesWritten ?? 0))")
-                    .font(.system(size: 11.0))
+                    .font(AnalyticsTypography.caption)
                     .foregroundColor(AnalyticsPalette.textSecondary)
                 Spacer()
                 Button(action: {
                     self.model.cancel()
                 }) {
                     Text("Отмена")
-                        .font(.system(size: 12.0, weight: .semibold))
-                        .foregroundColor(.red)
+                        .font(AnalyticsTypography.calloutMedium)
+                        .foregroundColor(AnalyticsPalette.destructive)
+                        .padding(.horizontal, AnalyticsSpacing.m)
+                        .frame(minHeight: 44.0)
+                        .analyticsGlassSurface(in: Capsule(), interactive: true)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(PlainButtonStyle())
             }
         }
         .analyticsCard()

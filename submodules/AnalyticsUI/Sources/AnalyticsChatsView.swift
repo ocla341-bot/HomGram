@@ -49,20 +49,20 @@ struct AnalyticsChatRow: View {
         Button(action: self.action) {
             HStack(spacing: 12) {
                 AnalyticsAvatarView(context: self.context, peerId: self.chat.peerId, representation: self.chat.avatarRepresentation, title: self.chat.title, size: 52.0)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4.0) {
                     Text(self.chat.title)
-                        .font(.system(size: 17.0, weight: .semibold))
+                        .font(AnalyticsTypography.headline)
                         .foregroundColor(AnalyticsPalette.textPrimary)
                         .lineLimit(1)
                     Text(self.summary ?? self.chat.subtitle)
-                        .font(.system(size: 14.0))
+                        .font(AnalyticsTypography.callout)
                         .foregroundColor(AnalyticsPalette.textSecondary)
                         .lineLimit(1)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13.0, weight: .semibold))
-                    .foregroundColor(AnalyticsPalette.textSecondary.opacity(0.6))
+                    .foregroundColor(AnalyticsPalette.textSecondary)
             }
             .padding(.horizontal, 16.0)
             .padding(.vertical, 8.0)
@@ -124,21 +124,23 @@ public struct AnalyticsChatsRootView: View {
                 if self.model.isLoading {
                     Spacer()
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: AnalyticsPalette.accent))
                     Text("Загружаем чаты из Postbox…")
-                        .font(.system(size: 13.0))
+                        .font(AnalyticsTypography.caption)
                         .foregroundColor(AnalyticsPalette.textSecondary)
-                        .padding(.top, 10.0)
+                        .padding(.top, AnalyticsSpacing.s)
                     Spacer()
                 } else if self.filteredItems.isEmpty {
                     Spacer()
                     Image(systemName: "person.2.slash")
-                        .font(.system(size: 40.0))
+                        .font(.system(size: 36.0, weight: .regular))
                         .foregroundColor(AnalyticsPalette.textSecondary)
                     Text(self.model.items.isEmpty ? "Нет личных чатов с людьми" : "Ничего не найдено")
-                        .font(.system(size: 15.0, weight: .medium))
+                        .font(AnalyticsTypography.subheadline)
                         .foregroundColor(AnalyticsPalette.textSecondary)
-                        .padding(.top, 8.0)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, AnalyticsSpacing.xl)
+                        .padding(.top, AnalyticsSpacing.s)
                     Spacer()
                 } else {
                     ScrollView {
@@ -150,7 +152,7 @@ public struct AnalyticsChatsRootView: View {
                             }
                         }
                         .padding(.top, 0.0)
-                        .padding(.bottom, 20.0)
+                        .padding(.bottom, AnalyticsSpacing.l)
                     }
                 }
             }
@@ -167,11 +169,12 @@ public struct AnalyticsChatsRootView: View {
     private var searchField: some View {
         HStack(spacing: 8.0) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14.0, weight: .medium))
+                .font(.system(size: 15.0, weight: .medium))
                 .foregroundColor(AnalyticsPalette.textSecondary)
             TextField("Поиск по имени или @username", text: self.$query)
-                .font(.system(size: 14.0))
+                .font(AnalyticsTypography.callout)
                 .foregroundColor(AnalyticsPalette.textPrimary)
+                .accentColor(AnalyticsPalette.accent)
                 .autocapitalization(.none)
                 .disableAutocorrection(true)
             if !self.query.isEmpty {
@@ -179,15 +182,19 @@ public struct AnalyticsChatsRootView: View {
                     self.query = ""
                 }) {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14.0))
+                        .font(.system(size: 15.0, weight: .medium))
                         .foregroundColor(AnalyticsPalette.textSecondary)
+                        .frame(width: 44.0, height: 44.0)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(PlainButtonStyle())
             }
         }
-        .padding(.horizontal, 12.0)
-        .padding(.vertical, 9.0)
-        .background(RoundedRectangle(cornerRadius: 10.0).fill(AnalyticsPalette.searchFill))
-        .padding(.horizontal, 16.0)
-        .padding(.bottom, 6.0)
+        .padding(.leading, 12.0)
+        .padding(.trailing, self.query.isEmpty ? 12.0 : 4.0)
+        .frame(minHeight: 44.0)
+        .analyticsGlassSurface(in: Capsule(), interactive: true, fallbackFill: AnalyticsPalette.searchFill)
+        .padding(.horizontal, AnalyticsSpacing.m)
+        .padding(.bottom, AnalyticsSpacing.s)
     }
 }

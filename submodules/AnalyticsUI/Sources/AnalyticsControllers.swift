@@ -21,7 +21,8 @@ enum HomGramLayout {
     }
 }
 
-class AnalyticsHostingViewController<Content: View>: ViewController {    let host: UIHostingController<Content>
+class AnalyticsHostingViewController<Content: View>: ViewController {
+    let host: UIHostingController<Content>
 
     init(rootView: Content) {
         self.host = UIHostingController(rootView: rootView)
@@ -39,7 +40,7 @@ class AnalyticsHostingViewController<Content: View>: ViewController {    let hos
 
     override func loadDisplayNode() {
         let node = ASDisplayNode()
-        node.backgroundColor = UIColor.systemGroupedBackground
+        node.backgroundColor = AnalyticsPalette.backgroundColor
         node.clipsToBounds = true
         self.displayNode = node
         self.displayNodeDidLoad()

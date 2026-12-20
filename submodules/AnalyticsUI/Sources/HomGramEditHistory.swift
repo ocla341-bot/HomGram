@@ -111,58 +111,63 @@ public struct MessageEditHistoryView: View {
 
     public var body: some View {
         ZStack {
-            AnalyticsPalette.backgroundTop.edgesIgnoringSafeArea(.all)
+            AnalyticsBackdrop()
             VStack(spacing: 0.0) {
                 HStack {
                     AnalyticsGlassBackButton(action: self.onClose)
                     Spacer()
                 }
-                .padding(.horizontal, 16.0)
-                .padding(.top, 50.0)
+                .padding(.horizontal, AnalyticsSpacing.m)
+                .padding(.top, 48.0)
                 Text("История изменений")
-                    .font(.system(size: 30.0, weight: .bold))
+                    .font(AnalyticsTypography.display)
                     .foregroundColor(AnalyticsPalette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16.0)
-                    .padding(.top, 4.0)
+                    .padding(.horizontal, AnalyticsSpacing.m)
+                    .padding(.top, AnalyticsSpacing.xs)
                 if self.versions.isEmpty {
                     Spacer()
-                    Text("История правок пуста")
-                        .foregroundColor(AnalyticsPalette.textSecondary)
+                    VStack(spacing: AnalyticsSpacing.s) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.system(size: 36.0, weight: .regular))
+                            .foregroundColor(AnalyticsPalette.textSecondary)
+                        Text("История правок пуста")
+                            .font(AnalyticsTypography.subheadline)
+                            .foregroundColor(AnalyticsPalette.textSecondary)
+                    }
                     Spacer()
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 12.0) {
+                        VStack(alignment: .leading, spacing: AnalyticsSpacing.m) {
                             ForEach(Array(self.versions.enumerated()), id: \.offset) { item in
                                 let index = item.offset
                                 let version = item.element
-                                VStack(alignment: .leading, spacing: 6.0) {
+                                VStack(alignment: .leading, spacing: AnalyticsSpacing.s) {
                                     Text(Self.dateFormatter.string(from: version.date))
-                                        .font(.system(size: 11.0, weight: .semibold))
+                                        .font(AnalyticsTypography.footnoteMedium)
                                         .foregroundColor(AnalyticsPalette.textSecondary)
                                     Text("Версия \(index + 1)")
-                                        .font(.system(size: 12.0))
+                                        .font(AnalyticsTypography.caption)
                                         .foregroundColor(AnalyticsPalette.textSecondary)
                                     Text(version.text)
-                                        .font(.system(size: 14.0))
+                                        .font(AnalyticsTypography.callout)
                                         .foregroundColor(AnalyticsPalette.textPrimary)
                                     if index + 1 < self.versions.count {
                                         let next = self.versions[index + 1]
                                         VStack(alignment: .leading, spacing: 4.0) {
                                             Text("До / После")
-                                                .font(.system(size: 11.0, weight: .semibold))
+                                                .font(AnalyticsTypography.footnoteMedium)
                                                 .foregroundColor(AnalyticsPalette.textSecondary)
                                             self.diffText(old: version.text, new: next.text)
                                         }
-                                        .padding(.top, 4.0)
+                                        .padding(.top, AnalyticsSpacing.xs)
                                     }
                                 }
-                                .padding(12.0)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 14.0).fill(AnalyticsPalette.cardTop))
+                                .analyticsCard()
                             }
                         }
-                        .padding(14.0)
+                        .padding(AnalyticsSpacing.m)
                     }
                 }
             }
@@ -178,12 +183,12 @@ public struct MessageEditHistoryView: View {
             case .same:
                 result = result + piece
             case .removed:
-                result = result + piece.strikethrough().foregroundColor(.red)
+                result = result + piece.strikethrough().foregroundColor(AnalyticsPalette.destructive)
             case .added:
-                result = result + piece.foregroundColor(.green)
+                result = result + piece.foregroundColor(AnalyticsPalette.positive)
             }
         }
-        return result.font(.system(size: 13.0))
+        return result.font(AnalyticsTypography.callout)
     }
 
     private static let dateFormatter: DateFormatter = {
