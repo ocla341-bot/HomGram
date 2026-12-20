@@ -96,7 +96,7 @@ func infoItems(
     }, requestLayout: { animated in
         interaction.requestLayout(animated)
     }))
-    if let homGramRole = HomGramVerificationService.shared.role(for: homGramPeer.id), !homGramRole.isEmpty {
+    if let homGramRole = HomGramVerificationService.shared.role(forEncodedPeerId: homGramPeer.id.toInt64()), !homGramRole.isEmpty {
         items[.peerInfo]!.append(PeerInfoScreenLabeledValueItem(id: 3006, label: "Статус", text: "Статус: \(homGramRole)", textColor: .accent, action: { _, _ in
             UIPasteboard.general.string = homGramRole
         }, requestLayout: { animated in

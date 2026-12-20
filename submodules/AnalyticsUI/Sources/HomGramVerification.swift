@@ -1,5 +1,4 @@
 import Foundation
-import Postbox
 import TelegramCore
 
 public struct HomGramVerifiedEntry: Codable {
@@ -79,9 +78,9 @@ public final class HomGramVerificationService {
         return result
     }
 
-    public func isVerified(_ peerId: PeerId) -> Bool {
+    public func isVerified(encodedPeerId: Int64) -> Bool {
         self.lock.lock()
-        let result = self.peerRoles[peerId.toInt64()] != nil
+        let result = self.peerRoles[encodedPeerId].flatMap { $0.isEmpty ? nil : $0 } != nil
         self.lock.unlock()
         return result
     }
@@ -99,9 +98,9 @@ public final class HomGramVerificationService {
         return role
     }
 
-    public func role(for peerId: PeerId) -> String? {
+    public func role(forEncodedPeerId encodedPeerId: Int64) -> String? {
         self.lock.lock()
-        let role = self.peerRoles[peerId.toInt64()]
+        let role = self.peerRoles[encodedPeerId]
         self.lock.unlock()
         return (role?.isEmpty == false) ? role : nil
     }
@@ -138,24 +137,6 @@ public final class HomGramVerificationService {
         return Int64(text) ?? value
     }
 
-    private static func canonicalPeerId(from value: String) -> Int64? {
-        var text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        var namespace = Namespaces.CloudUser
-        if text.hasPrefix("-") {
-            text.removeFirst()
-            if text.hasPrefix("100") && text.count > 3 {
-                text.removeFirst(3)
-                namespace = Namespaces.CloudChannel
-            } else {
-                namespace = Namespaces.CloudGroup
-            }
-        }
-        guard let rawId = Int64(text), rawId > 0 else {
-            return nil
-        }
-        return PeerId(namespace: namespace, id: PeerId.Id._internalFromInt64Value(rawId)).toInt64()
-    }
-
     private var localFileUrl: URL {
         let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return directory.appendingPathComponent("homgram_verified.json")
@@ -174,7 +155,7 @@ public final class HomGramVerificationService {
                 if let identifier = HomGramVerificationService.normalizedIdentifier(entry.id) {
                     loaded[identifier] = entry.who
                 }
-                if let peerId = HomGramVerificationService.canonicalPeerId(from: entry.id) {
+                if let peerId = homGramCanonicalPeerId(from: entry.id) {
                     peerLoad[peerId] = entry.who
                 }
             }
@@ -201,7 +182,7 @@ public final class HomGramVerificationService {
             }
         }
         loaded[HomGramVerificationService.developerId] = loaded[HomGramVerificationService.developerId].flatMap { $0.isEmpty ? nil : $0 } ?? HomGramVerificationService.developerRole
-        if let developerPeerId = HomGramVerificationService.canonicalPeerId(from: String(HomGramVerificationService.developerId)) {
+        if let developerPeerId = homGramCanonicalPeerId(from: String(HomGramVerificationService.developerId)) {
             peerLoad[developerPeerId] = loaded[HomGramVerificationService.developerId]
         }
         self.lock.lock()
@@ -225,7 +206,7 @@ public final class HomGramVerificationService {
                 if let identifier = HomGramVerificationService.normalizedIdentifier(entry.id) {
                     loaded[identifier] = entry.who
                 }
-                if let peerId = HomGramVerificationService.canonicalPeerId(from: entry.id) {
+                if let peerId = homGramCanonicalPeerId(from: entry.id) {
                     peerLoaded[peerId] = entry.who
                 }
             }
@@ -233,7 +214,7 @@ public final class HomGramVerificationService {
                 return
             }
             loaded[HomGramVerificationService.developerId] = loaded[HomGramVerificationService.developerId].flatMap { $0.isEmpty ? nil : $0 } ?? HomGramVerificationService.developerRole
-            if let developerPeerId = HomGramVerificationService.canonicalPeerId(from: String(HomGramVerificationService.developerId)) {
+            if let developerPeerId = homGramCanonicalPeerId(from: String(HomGramVerificationService.developerId)) {
                 peerLoaded[developerPeerId] = loaded[HomGramVerificationService.developerId]
             }
             try? FileManager.default.removeItem(at: self.localFileUrl)
