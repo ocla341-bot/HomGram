@@ -4566,7 +4566,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     id: message.id.id,
                     text: message.text,
                     senderId: message.author?.id.toInt64() ?? message.id.peerId.toInt64(),
-                    senderName: message.author?.compactDisplayTitle ?? "",
+                    senderName: message.author.map { AnalyticsData.displayName(peer: $0) } ?? "",
                     chatId: message.id.peerId.toInt64(),
                     isOutgoing: false
                 )
